@@ -17,7 +17,7 @@ export default function About() {
         </div>
         <div className="stack">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="photo" src={`${base}/leaders.jpg`} alt="Pastor Precious Anyamene and Apostle Hillary Anyamene" width={415} height={254} />
+          <img className="photo" src={`${base}/leaders.jpg`} alt="Pastor Precious Anyamene and Apostle Hillary Anyamene" width={1600} height={977} />
           <p className="center"><b>Apostle Hillary Anyamene</b><br /><b>Pastor Precious Anyamene</b></p>
         </div>
       </section>

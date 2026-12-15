@@ -17,7 +17,7 @@ export default function Home() {
         </div>
         <div className="hero-photo">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`${base}/leaders.jpg`} alt="Pastor Precious Anyamene and Apostle Hillary Anyamene" width={415} height={254} />
+          <img src={`${base}/leaders.jpg`} alt="Pastor Precious Anyamene and Apostle Hillary Anyamene" width={1600} height={977} />
         </div>
       </section>
       <section className="grid three">
