@@ -1,19 +1,32 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import CardPop from "@/components/CardPop";
 export const metadata: Metadata = { title: "Give" };
 
 export default function Give() {
   return (
     <>
       <h1 className="title">Give</h1>
-      <section className="narrow stack">
-        <p className="just">Thank you for supporting the work of the ministry. You can give by Interac e-Transfer or PayPal.</p>
-        <div className="grid two">
-          <article className="card"><h2>Interac e-Transfer</h2><p className="just">Send to the church email. Please contact us to confirm the official giving details before you send.</p></article>
-          <article className="card"><h2>PayPal</h2><p className="just">Please contact us for the official PayPal link.</p></article>
-        </div>
-        <Link href="/contact" className="btn gold">Ask for giving details</Link>
-      </section>
+      <p className="just lead">Thank you for supporting the work of the ministry.</p>
+      <div className="cards two">
+        <CardPop icon="card" title="Interac e-Transfer" summary="Give from your bank app.">
+          <p className="just">You can give by Interac e-Transfer from your bank&apos;s app or website.</p>
+          <ol className="steps">
+            <li>Contact the church to get the official e-Transfer email.</li>
+            <li>Send your gift through your bank&apos;s e-Transfer service.</li>
+          </ol>
+          <p className="note">Please confirm the details with the church before you send anything.</p>
+          <Link href="/contact" className="btn gold block">Ask for giving details</Link>
+        </CardPop>
+        <CardPop icon="globe" title="PayPal" summary="Give online with PayPal.">
+          <p className="just">You can give online with PayPal.</p>
+          <ol className="steps">
+            <li>Contact the church to get the official PayPal link.</li>
+            <li>Give only through a link that came from the church.</li>
+          </ol>
+          <Link href="/contact" className="btn gold block">Ask for the PayPal link</Link>
+        </CardPop>
+      </div>
     </>
   );
 }

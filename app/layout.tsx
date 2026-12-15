@@ -7,6 +7,7 @@ import "@fontsource/figtree/700.css";
 import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import Wallpaper from "@/components/Wallpaper";
 import { base, site } from "@/data/site";
 
 export const metadata: Metadata = {
@@ -21,6 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body>
         <div className="bg" aria-hidden="true" />
+        <Wallpaper />
         <Header />
         <main>{children}</main>
         <Footer />

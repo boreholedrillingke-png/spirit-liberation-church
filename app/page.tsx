@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Icon from "@/components/Icon";
 import { base, site } from "@/data/site";
 
 export default function Home() {
@@ -9,7 +10,7 @@ export default function Home() {
           <p className="eyebrow">Welcome to {site.name}</p>
           <h1>Where the Spirit of the Lord is, <em>there is liberty</em></h1>
           <p className="ref">{site.verseRef}</p>
-          <p className="just">Come and experience the power of God, and find a life of true meaning and freedom.</p>
+          <p className="just intro">Come and experience the power of God, and find a life of true meaning and freedom.</p>
           <div className="row">
             <Link href="/sermons" className="btn gold">Watch sermons</Link>
             <Link href="/contact" className="btn">Plan a visit</Link>
@@ -20,10 +21,10 @@ export default function Home() {
           <img src={`${base}/leaders.jpg`} alt="Pastor Precious Anyamene and Apostle Hillary Anyamene" width={1600} height={977} />
         </div>
       </section>
-      <section className="grid three">
-        <Link href="/live" className="card tile"><h3>Join live</h3><p className="just">Worship with us online from wherever you are.</p></Link>
-        <Link href="/prayer" className="card tile"><h3>Prayer request</h3><p className="just">Tell us what to pray about with you.</p></Link>
-        <Link href="/give" className="card tile"><h3>Give</h3><p className="just">Support the work of the ministry.</p></Link>
+      <section className="tiles">
+        <Link href="/live" className="tile"><i className="ico"><Icon name="live" /></i><b>Join live</b><span className="sum">Worship with us online.</span></Link>
+        <Link href="/prayer" className="tile"><i className="ico"><Icon name="heart" /></i><b>Prayer</b><span className="sum">We will pray with you.</span></Link>
+        <Link href="/give" className="tile"><i className="ico"><Icon name="gift" /></i><b>Give</b><span className="sum">Support the ministry.</span></Link>
       </section>
     </>
   );

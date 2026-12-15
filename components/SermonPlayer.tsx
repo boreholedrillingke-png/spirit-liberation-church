@@ -12,20 +12,24 @@ export default function SermonPlayer({ videos }: { videos: Video[] }) {
     ? `https://www.youtube-nocookie.com/embed/${current}?rel=0&playsinline=1`
     : `https://www.youtube-nocookie.com/embed/videoseries?list=UULF${site.channelId.slice(2)}&rel=0&playsinline=1`;
   return (
-    <div className="stack">
-      <div className="video"><iframe key={src} src={src} title="Sermon video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" /></div>
+    <div className="sermons">
+      <div className="screen">
+        <iframe key={src} src={src} title="Sermon video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
+      </div>
       {videos.length > 0 && (
         <>
-          <label className="search"><span className="sr">Search sermons</span>
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search sermons" />
-          </label>
-          <div className="grid vids">
+          <div className="bar">
+            <label className="search"><span className="sr">Search sermons</span>
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search sermons" />
+            </label>
+            <a className="btn small" href={site.youtube} target="_blank" rel="noopener noreferrer">YouTube</a>
+          </div>
+          <div className="strip" role="list">
             {list.map((v) => (
-              <button key={v.id} className="vid" aria-pressed={v.id === current} onClick={() => { setCurrent(v.id); scrollTo({ top: 0, behavior: "smooth" }); }}>
+              <button key={v.id} role="listitem" className="vid" aria-pressed={v.id === current} onClick={() => setCurrent(v.id)}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`} alt="" loading="lazy" />
                 <b>{v.title}</b>
-                <small>{new Date(v.date).toLocaleDateString("en-CA", { year: "numeric", month: "short", day: "numeric" })}</small>
               </button>
             ))}
             {list.length === 0 && <p className="muted">No sermons match your search.</p>}

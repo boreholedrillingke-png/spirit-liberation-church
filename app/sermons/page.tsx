@@ -26,7 +26,6 @@ export default async function Sermons() {
     <>
       <h1 className="title">Sermons</h1>
       <SermonPlayer videos={videos} />
-      <p className="center muted">Videos play here on our website. <a href={site.youtube} target="_blank" rel="noopener noreferrer">See all on YouTube</a></p>
     </>
   );
 }
