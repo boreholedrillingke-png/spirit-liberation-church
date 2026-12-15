@@ -1,3 +1,5 @@
+export const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
 export const site = {
   name: "Spirit Liberation Church",
   verse: "Where the Spirit of the Lord is, there is liberty",

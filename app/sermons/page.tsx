@@ -2,13 +2,12 @@ import type { Metadata } from "next";
 import SermonPlayer, { Video } from "@/components/SermonPlayer";
 import { site } from "@/data/site";
 export const metadata: Metadata = { title: "Sermons" };
-export const revalidate = 3600;
 
 const dec = (s: string) => s.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
 
 async function getVideos(): Promise<Video[]> {
   try {
-    const r = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${site.channelId}`, { next: { revalidate: 3600 } });
+    const r = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${site.channelId}`, { cache: "force-cache" });
     if (!r.ok) return [];
     const xml = await r.text();
     return [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)].map((m) => ({

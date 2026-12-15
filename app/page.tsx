@@ -1,6 +1,5 @@
 import Link from "next/link";
-import Image from "next/image";
-import { site } from "@/data/site";
+import { base, site } from "@/data/site";
 
 export default function Home() {
   return (
@@ -17,7 +16,8 @@ export default function Home() {
           </div>
         </div>
         <div className="hero-photo">
-          <Image src="/leaders.jpg" alt="Pastor Precious Anyamene and Apostle Hillary Anyamene" width={415} height={254} priority />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`${base}/leaders.jpg`} alt="Pastor Precious Anyamene and Apostle Hillary Anyamene" width={415} height={254} />
         </div>
       </section>
       <section className="grid three">

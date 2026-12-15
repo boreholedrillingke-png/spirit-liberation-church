@@ -1,9 +1,8 @@
 "use client";
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { nav, site } from "@/data/site";
+import { base, nav, site } from "@/data/site";
 
 export default function Header() {
   const path = usePathname();
@@ -19,7 +18,8 @@ export default function Header() {
     <header className="hdr">
       <div className="hdr-in">
         <Link href="/" className="brand" aria-label={site.name}>
-          <Image src="/logo.jpg" alt="" width={38} height={38} priority />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`${base}/logo.jpg`} alt="" width={38} height={38} />
           <span>{site.name}</span>
         </Link>
         <nav className="links" aria-label="Main">

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import { base } from "@/data/site";
 export const metadata: Metadata = { title: "About" };
 
 export default function About() {
@@ -16,7 +16,8 @@ export default function About() {
             <p className="just">“Where the Spirit of the Lord is, there is liberty.” (2 Corinthians 3:17)</p></article>
         </div>
         <div className="stack">
-          <Image className="photo" src="/leaders.jpg" alt="Pastor Precious Anyamene and Apostle Hillary Anyamene" width={415} height={254} />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="photo" src={`${base}/leaders.jpg`} alt="Pastor Precious Anyamene and Apostle Hillary Anyamene" width={415} height={254} />
           <p className="center"><b>Apostle Hillary Anyamene</b><br /><b>Pastor Precious Anyamene</b></p>
         </div>
       </section>

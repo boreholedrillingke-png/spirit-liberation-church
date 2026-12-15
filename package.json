@@ -2,7 +2,12 @@
   "name": "spirit-liberation-church",
   "version": "1.0.0",
   "private": true,
-  "scripts": { "dev": "next dev", "build": "next build", "start": "next start" },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "build:static": "STATIC_EXPORT=1 next build"
+  },
   "dependencies": {
     "@fontsource/cinzel": "^5.0.0",
     "@fontsource/figtree": "^5.0.0",

@@ -7,12 +7,12 @@ import "@fontsource/figtree/700.css";
 import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import { site } from "@/data/site";
+import { base, site } from "@/data/site";
 
 export const metadata: Metadata = {
   title: { default: site.name, template: `%s | ${site.name}` },
   description: `${site.verse} (${site.verseRef}). Sermons, live services, events and prayer.`,
-  icons: { icon: "/logo.jpg" },
+  icons: { icon: `${base}/logo.jpg` },
 };
 export const viewport: Viewport = { themeColor: "#0d1442", viewportFit: "cover" };
 
