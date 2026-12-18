@@ -36,7 +36,6 @@ export default function VerseOfDay() {
               <Link className="btn gold block" href={`/bible/?b=${v[0]}&c=${v[1]}&v=${v[2]}`}>Read this chapter</Link>
             </>
           )}
-          <p className="center muted-d">A new verse appears every 6 hours.</p>
         </div>
       </dialog>
     </>
