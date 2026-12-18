@@ -25,7 +25,7 @@ export default function Home() {
       <VerseOfDay />
       <section className="tiles">
         <Link href="/live" className="tile"><i className="ico"><Icon name="live" /></i><b>Join live</b><span className="sum">Worship with us online.</span></Link>
-        <Link href="/prayer" className="tile"><i className="ico"><Icon name="heart" /></i><b>Prayer</b><span className="sum">We will pray with you.</span></Link>
+        <Link href="/bible" className="tile"><i className="ico"><Icon name="book" /></i><b>Bible</b><span className="sum">Read the Word online.</span></Link>
         <Link href="/give" className="tile"><i className="ico"><Icon name="gift" /></i><b>Give</b><span className="sum">Support the ministry.</span></Link>
       </section>
     </>
