@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { base } from "@/data/site";
+import { base, site } from "@/data/site";
 import { books } from "@/data/books";
 import { loadBook, parseRef, trName, type Tr } from "@/lib/bible";
 
@@ -27,6 +27,7 @@ export default function BibleReader() {
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<Hit[] | null>(null);
   const [busy, setBusy] = useState("");
+  const [front, setFront] = useState<"shut" | "opening" | "open">("shut");
   const goLast = useRef(false);
   const spread = useRef<HTMLDivElement>(null);
   const flow = useRef<HTMLDivElement>(null);
@@ -42,6 +43,7 @@ export default function BibleReader() {
     const p = new URLSearchParams(location.search);
     const pb = Number(p.get("b")), pc = Number(p.get("c")), pv = Number(p.get("v"));
     if (p.has("b") && pb >= 0 && pb < books.length) {
+      setFront("open");
       setB(pb); setC(Math.min(Math.max(pc || 1, 1), books[pb][1])); setHl(pv || null);
     } else {
       const r = store("slc-pos");
@@ -149,8 +151,11 @@ export default function BibleReader() {
   const ref = parseRef(q);
   const go = (nb: number, nc: number, v: number | null) => { find.current?.close(); pick.current?.close(); open(nb, nc, v); };
 
-  const W = spread.current?.clientWidth ?? 0;
-  void W;
+  const openBook = () => {
+    if (front !== "shut") return;
+    setFront("opening");
+    setTimeout(() => setFront("open"), 950);
+  };
   const shift = `translateX(calc(${-page} * (100% + var(--gap))))`;
 
   return (
@@ -172,6 +177,16 @@ export default function BibleReader() {
       </div>
 
       <div className="cover">
+        {front !== "open" && (
+          <button type="button" className={`front${front === "opening" ? " swing" : ""}`} onClick={openBook} aria-label="Open the Bible">
+            <span className="f-rule" aria-hidden="true" />
+            <svg className="f-cross" viewBox="0 0 60 80" aria-hidden="true"><path d="M26 2h8v24h22v8H34v44h-8V34H4v-8h22z" fill="currentColor" /></svg>
+            <span className="f-title">Holy Bible</span>
+            <span className="f-sub">King James Version<br />World English Bible</span>
+            <span className="f-church">{site.name}</span>
+            <span className="f-open">Tap to open</span>
+          </button>
+        )}
         <i className="ribbon" aria-hidden="true" />
         <div
           className="spread" ref={spread} style={{ ["--fs" as string]: `${size}px` }}

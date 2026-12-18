@@ -20,8 +20,8 @@ export default function VerseOfDay() {
   return (
     <>
       <button type="button" className="vod" onClick={() => ref.current?.showModal()} disabled={!v}>
-        <b>Verse of the day</b>
-        <span className="vod-t">{v ? `“${v[3]}” ` : " "}<em>{ref_}</em></span>
+        <span className="vod-t">{v ? `“${v[3]}”` : " "}</span>
+        <em className="vod-r">{ref_}</em>
       </button>
       <dialog ref={ref} className="pop" aria-label="Verse of the day" onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }}>
         <div className="pop-in">
