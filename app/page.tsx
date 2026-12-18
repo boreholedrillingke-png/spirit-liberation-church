@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Icon from "@/components/Icon";
+import VerseOfDay from "@/components/VerseOfDay";
 import { base, site } from "@/data/site";
 
 export default function Home() {
@@ -21,6 +22,7 @@ export default function Home() {
           <img src={`${base}/leaders.jpg`} alt="Pastor Precious Anyamene and Apostle Hillary Anyamene" width={1600} height={977} />
         </div>
       </section>
+      <VerseOfDay />
       <section className="tiles">
         <Link href="/live" className="tile"><i className="ico"><Icon name="live" /></i><b>Join live</b><span className="sum">Worship with us online.</span></Link>
         <Link href="/prayer" className="tile"><i className="ico"><Icon name="heart" /></i><b>Prayer</b><span className="sum">We will pray with you.</span></Link>

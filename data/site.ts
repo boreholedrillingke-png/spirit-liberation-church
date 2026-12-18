@@ -44,6 +44,7 @@ export const menuGroups: { title: string; small?: boolean; items: MenuItem[] }[]
     { href: "/sermons", label: "Sermons", icon: "play" },
     { href: "/live", label: "Live", icon: "live" },
     { href: "/events", label: "Events", icon: "calendar" },
+    { href: "/bible", label: "Bible", icon: "book" },
   ] },
   { title: "Connect", items: [
     { href: "/prayer", label: "Prayer", icon: "heart" },

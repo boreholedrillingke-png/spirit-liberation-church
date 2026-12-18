@@ -196,3 +196,54 @@ dialog.pop{position:fixed}.pop-in{position:relative}
 .cards.compact .face::after{display:none}.cards.compact .face-t{align-items:center}.cards.compact .sum{display:none}
 .cards.compact .face b{font-size:.95em}
 @media(min-width:900px){.cards.compact{grid-template-columns:repeat(3,minmax(0,1fr));height:min(300px,46dvh);grid-auto-rows:minmax(0,1fr)}}
+
+/* verse of the day */
+.vod{flex:none;display:flex;gap:10px;align-items:baseline;text-align:left;width:100%;font:inherit;color:#fff;background:#0d1442b3;border:1px solid #f2bb3d66;border-radius:12px;padding:7px 12px;cursor:pointer;min-width:0;backdrop-filter:blur(4px)}
+.vod b{flex:none;font:700 10.5px Figtree,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.vod-t{min-width:0;flex:1;font:italic 400 14px/1.35 "EB Garamond",Georgia,serif;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vod-t em{font-style:normal;color:var(--gold);font-weight:600;white-space:nowrap}
+
+/* the Bible: a paged book */
+.bible{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+.bar{flex:none;display:flex;gap:6px;align-items:center}
+.bar-b{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:38px;min-width:38px;padding:0 10px;background:#ffffff14;color:#fff;border:1px solid #f2bb3d77;border-radius:10px;font:700 15px "EB Garamond",Georgia,serif;cursor:pointer}
+.bar-b small{font:700 11px Figtree,system-ui,sans-serif}
+.bar-b.main{flex:1;min-width:0;justify-content:space-between;font-size:17px;white-space:nowrap;overflow:hidden}
+.bar-b:hover{background:#f2bb3d33}
+.seg{display:flex;border:1px solid #f2bb3d77;border-radius:10px;overflow:hidden;height:38px}
+.seg button{background:transparent;color:var(--mist);border:0;padding:0 11px;font:700 12px Figtree,system-ui,sans-serif;letter-spacing:.06em;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--gold);color:var(--ink)}
+.cover{--gap:44px;position:relative;flex:1;min-height:0;display:flex;padding:8px;border-radius:14px;background:linear-gradient(145deg,#4a2a18,#2c160c 55%,#3d2213);box-shadow:0 22px 50px #000b,inset 0 0 0 1px #00000066,inset 0 1px 0 #ffffff22}
+.cover::before{content:"";position:absolute;inset:3px;border:1px solid #f2bb3d88;border-radius:11px;pointer-events:none}
+.ribbon{position:absolute;z-index:3;top:-6px;right:20px;width:12px;height:46px;background:linear-gradient(90deg,#8e1b12,#c42a1c 50%,#8e1b12);clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);box-shadow:0 3px 6px #0008}
+.spread{position:relative;flex:1;min-width:0;min-height:0;display:flex;border-radius:4px 8px 8px 4px;background:
+ linear-gradient(90deg,#00000026 0,transparent 16px,transparent calc(100% - 22px),#0000001a 100%),
+ radial-gradient(120% 90% at 50% 40%,#fbf3de,#f3e6c4 70%,#e8d6ab);color:#2a1d12;box-shadow:inset 0 0 40px #8a6a3022,3px 3px 0 -1px #e9dcb8,5px 5px 0 -2px #cdb98a,7px 7px 0 -3px #e9dcb8,9px 9px 10px -3px #0009;padding:clamp(14px,2.6dvh,26px) clamp(16px,3vw,34px) clamp(14px,2.6dvh,26px)}
+.flow-clip{flex:1;min-width:0;min-height:0;overflow:hidden;position:relative}
+.flow{height:100%;width:100%;column-count:1;column-gap:var(--gap);column-fill:auto;font:400 var(--fs,20px)/1.55 "EB Garamond",Georgia,serif;transition:transform .55s cubic-bezier(.65,.05,.25,1);animation:pagein .5s ease both}
+@keyframes pagein{from{opacity:0}}
+.flow[data-dir="-1"]{animation-name:pageinr}
+@keyframes pageinr{from{opacity:0}}
+@media(min-width:760px){.flow{column-count:2}.spread{padding-inline:clamp(24px,4vw,48px)}}
+.crease{position:absolute;z-index:1;top:0;bottom:0;left:50%;width:70px;transform:translateX(-50%);pointer-events:none;background:linear-gradient(90deg,transparent,#5a3a1a2e 42%,#3b240e55 50%,#5a3a1a2e 58%,transparent)}
+.bk{font:700 1.15em Cinzel,Georgia,serif;text-align:center;color:#6b1d12;letter-spacing:.08em;text-transform:uppercase;break-after:avoid}
+.chno{text-align:center;font-style:italic;color:#8a6a30;font-size:.85em;margin-bottom:.6em;break-after:avoid;border-bottom:1px solid #c9ad6b88;padding-bottom:.35em}
+.txt{text-align:justify;hyphens:auto;overflow-wrap:break-word}
+.dc{float:left;font:700 3.1em/.82 Cinzel,Georgia,serif;color:#8e1b12;padding:.06em .1em 0 0}
+.vn{font:700 .5em Figtree,system-ui,sans-serif;color:#9a2a1a;vertical-align:super;line-height:0;margin:0 .22em 0 .1em}
+.vs.on{background:#f2bb3d66;border-radius:3px;box-decoration-break:clone}
+.bible-msg{text-align:center;color:#6b5a3a}
+.turn{position:absolute;top:0;bottom:0;width:18%;background:none;border:0;cursor:pointer;z-index:2;-webkit-tap-highlight-color:transparent}
+.turn.l{left:0}.turn.r{right:0}
+.turn:hover{background:linear-gradient(90deg,#5a3a1a14,transparent)}.turn.r:hover{background:linear-gradient(270deg,#5a3a1a14,transparent)}
+.folio{flex:none;text-align:center;font:600 12px Figtree,system-ui,sans-serif;color:var(--mist)}.folio span{opacity:.5}
+dialog.bible-pop{width:min(94vw,560px);overflow-y:auto;overscroll-behavior:contain}
+.bible-pop .grp{font:700 11px Figtree,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#8a6a30;margin:10px 0 4px}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:6px}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px}
+.bgrid button,.cgrid button{font:600 13.5px Figtree,system-ui,sans-serif;color:var(--ink);background:#f3f4fb;border:1px solid #dfe2f2;border-radius:9px;padding:9px 4px;cursor:pointer}
+.bgrid button:hover,.cgrid button:hover{background:var(--gold);border-color:var(--gold)}
+.back{align-self:flex-start;background:none;border:0;color:var(--navy2);font-weight:700;cursor:pointer;padding:4px 0}
+.bsearch{width:100%;font:500 16px Figtree,system-ui,sans-serif;padding:11px 13px;border:1.5px solid #c8cce6;border-radius:11px;margin:4px 0 8px;color:var(--ink);background:#fff}
+.hit{display:flex;flex-direction:column;gap:2px;text-align:left;width:100%;font:400 14px/1.4 Figtree,system-ui,sans-serif;color:var(--ink);background:#f6f7fc;border:1px solid #e1e4f3;border-radius:10px;padding:8px 11px;margin-bottom:6px;cursor:pointer}
+.hit b{color:var(--navy2)}.hit.go{background:var(--gold);border-color:var(--gold);flex-direction:row;justify-content:space-between}
