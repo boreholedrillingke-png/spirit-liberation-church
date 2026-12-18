@@ -1,10 +1,9 @@
 "use client";
-import { useState } from "react";
 import { schedule, site } from "@/data/site";
 import { parts } from "@/lib/schedule";
 import { useLiveState } from "./LiveStatus";
 
-const embed = `https://www.youtube-nocookie.com/embed/live_stream?channel=${site.channelId}&rel=0&playsinline=1`;
+const embed = `https://www.youtube-nocookie.com/embed/live_stream?channel=${site.channelId}&rel=0&playsinline=1&iv_load_policy=3&fs=1`;
 
 function Player() {
   return (
@@ -25,7 +24,6 @@ function when(ms: number) {
 
 export default function LiveView() {
   const { state, now } = useLiveState(1000);
-  const [force, setForce] = useState(false);
 
   if (state === null) return <div className="screen"><div className="count-card"><p className="muted">Checking the schedule…</p></div></div>;
 
@@ -38,16 +36,15 @@ export default function LiveView() {
     );
   }
 
-  if (state.kind === "none" || force) {
+  if (state.kind === "none") {
     return (
-      <>
-        <Player />
-        <p className="center muted note-s">
-          {state.kind === "none"
-            ? "Service times will be announced here. When we are live, the video plays on this page."
-            : "If we are not live yet, the video will start when the service begins."}
-        </p>
-      </>
+      <div className="count-wrap">
+        <div className="count-card">
+          <p className="eyebrow">Live service</p>
+          <h2>Times coming soon</h2>
+          <p className="muted">Our service times will be announced here. When we go live, the video plays on this page.</p>
+        </div>
+      </div>
     );
   }
 
@@ -66,7 +63,7 @@ export default function LiveView() {
         </div>
         <p className="when">{w.mine} <small>(your time)</small></p>
         {w.church && <p className="when sub">{w.church} (church time)</p>}
-        <button type="button" className="btn small" onClick={() => setForce(true)}>Watch the live stream anyway</button>
+        <p className="muted">The video appears here when the service begins.</p>
       </div>
     </div>
   );
