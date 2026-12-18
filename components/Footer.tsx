@@ -8,6 +8,10 @@ export default function Footer() {
       <span className="dot">·</span>
       <Link href="/contact">Contact us</Link>
       <span className="dot">·</span>
+      <Link href="/privacy">Privacy</Link>
+      <span className="dot">·</span>
+      <Link href="/terms">Terms</Link>
+      <span className="dot">·</span>
       <a href={site.youtube} target="_blank" rel="noopener noreferrer">YouTube</a>
     </footer>
   );

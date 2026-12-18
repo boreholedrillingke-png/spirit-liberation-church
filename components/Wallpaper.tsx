@@ -2,7 +2,7 @@
 import { usePathname } from "next/navigation";
 import { base } from "@/data/site";
 
-const map: Record<string, string> = { "/": "home", "/about": "about", "/give": "give" };
+const map: Record<string, string> = { "/": "home", "/about": "about", "/give": "give", "/mission": "about" };
 const all = ["home", "about", "give"];
 
 export default function Wallpaper() {
