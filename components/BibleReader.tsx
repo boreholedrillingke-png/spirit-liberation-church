@@ -6,6 +6,32 @@ import { loadBook, parseRef, trName, type Tr } from "@/lib/bible";
 
 const OT = 39;
 type Hit = { b: number; c: number; v: number; t: string };
+type Leaf = { d: 1 | -1; two: boolean; W: number; H: number; half: number; front: string; back: string | null };
+const FLIP_MS = 850;
+
+/** A frozen copy of the page area, cut to one half of the open book. */
+function Half({ side, html, leaf, fs }: { side: "l" | "r"; html: string; leaf: Leaf; fs: number }) {
+  return (
+    <div className="lhalf" style={{ width: leaf.half, height: leaf.H }}>
+      <div className="spread lin" style={{ width: leaf.W, height: leaf.H, marginLeft: side === "r" ? -(leaf.W - leaf.half) : 0, ["--fs" as string]: `${fs}px` }} dangerouslySetInnerHTML={{ __html: html }} />
+    </div>
+  );
+}
+
+function Flip({ leaf, fs }: { leaf: Leaf; fs: number }) {
+  const { d, two } = leaf;
+  const frontSide = two ? (d > 0 ? "r" : "l") : "l";
+  const backSide = d > 0 ? "l" : "r";
+  return (
+    <>
+      {two && <div className={`lstay ${d > 0 ? "l" : "r"}`} style={{ width: leaf.half, height: leaf.H }}><Half side={d > 0 ? "l" : "r"} html={leaf.front} leaf={leaf} fs={fs} /></div>}
+      <div className={`leaf ${two ? "two" : "one"} ${d > 0 ? "nx" : "pv"}`} style={{ width: leaf.half, height: leaf.H }} aria-hidden="true">
+        <div className="face front"><Half side={frontSide} html={leaf.front} leaf={leaf} fs={fs} /></div>
+        <div className="face back">{two && leaf.back && <Half side={backSide} html={leaf.back} leaf={leaf} fs={fs} />}</div>
+      </div>
+    </>
+  );
+}
 
 function store(k: string, v?: string): string | null {
   try { if (v !== undefined) localStorage.setItem(k, v); return localStorage.getItem(k); } catch { return null; }
@@ -28,6 +54,10 @@ export default function BibleReader() {
   const [hits, setHits] = useState<Hit[] | null>(null);
   const [busy, setBusy] = useState("");
   const [front, setFront] = useState<"shut" | "opening" | "open">("shut");
+  const [leaf, setLeaf] = useState<Leaf | null>(null);
+  const flipping = useRef(false);
+  const [bm, setBm] = useState<{ b: number; c: number } | null>(null);
+  const mark = useRef<HTMLDialogElement>(null);
   const goLast = useRef(false);
   const spread = useRef<HTMLDivElement>(null);
   const flow = useRef<HTMLDivElement>(null);
@@ -38,6 +68,8 @@ export default function BibleReader() {
   useEffect(() => {
     const t = store("slc-tr");
     if (t === "kjv" || t === "web") setTr(t);
+    const mm = store("slc-bm")?.match(/^(\d+):(\d+)$/);
+    if (mm && Number(mm[1]) < books.length) setBm({ b: Number(mm[1]), c: Number(mm[2]) });
     const s = Number(store("slc-size"));
     if (s >= 16 && s <= 30) setSize(s);
     const p = new URLSearchParams(location.search);
@@ -99,17 +131,30 @@ export default function BibleReader() {
   const open = (nb: number, nc: number, v: number | null = null, d: 1 | -1 = 1) => {
     setDir(d); setPage(0); setHl(v); setB(nb); setC(nc);
   };
+  const snap = (el: HTMLElement) => `<div class="flow-clip">${el.outerHTML.replace(/ id="[^"]*"/g, "")}</div>`;
+  /** Turns the page like paper: freezes the old page, applies the change underneath, and folds the old page over. */
+  const flip = (d: 1 | -1, apply: () => void) => {
+    const sp = spread.current, f = flow.current;
+    if (flipping.current) return;
+    if (!sp || !f || !chapter || front !== "open" || matchMedia("(prefers-reduced-motion: reduce)").matches) { apply(); return; }
+    const two = cols === 2, W = sp.clientWidth, H = sp.clientHeight;
+    flipping.current = true;
+    setLeaf({ d, two, W, H, half: two ? W / 2 : W, front: snap(f), back: null });
+    apply();
+    setTimeout(() => { const f2 = flow.current; if (f2) setLeaf((l) => (l ? { ...l, back: snap(f2) } : l)); }, 90);
+    setTimeout(() => { flipping.current = false; setLeaf(null); }, FLIP_MS + 60);
+  };
   const next = () => {
-    if (page < pages - 1) { setDir(1); setPage(page + 1); return; }
-    if (c < books[b][1]) open(b, c + 1);
-    else if (b < books.length - 1) open(b + 1, 1);
+    const go = page < pages - 1 ? () => { setDir(1); setPage(page + 1); }
+      : c < books[b][1] ? () => open(b, c + 1)
+      : b < books.length - 1 ? () => open(b + 1, 1) : null;
+    if (go) flip(1, go);
   };
   const prev = () => {
-    if (page > 0) { setDir(-1); setPage(page - 1); return; }
-    goLast.current = true;
-    if (c > 1) open(b, c - 1, null, -1);
-    else if (b > 0) open(b - 1, books[b - 1][1], null, -1);
-    else goLast.current = false;
+    const go = page > 0 ? () => { setDir(-1); setPage(page - 1); }
+      : c > 1 ? () => { goLast.current = true; open(b, c - 1, null, -1); }
+      : b > 0 ? () => { goLast.current = true; open(b - 1, books[b - 1][1], null, -1); } : null;
+    if (go) flip(-1, go);
   };
 
   useEffect(() => {
@@ -187,7 +232,7 @@ export default function BibleReader() {
             <span className="f-open">Tap to open</span>
           </button>
         )}
-        <i className="ribbon" aria-hidden="true" />
+        <button type="button" className={`ribbon${bm ? (bm.b === b && bm.c === c ? " here" : " set") : ""}`} aria-label="Bookmark" onClick={() => mark.current?.showModal()}><i /></button>
         <div
           className="spread" ref={spread} style={{ ["--fs" as string]: `${size}px` }}
           onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
@@ -213,6 +258,7 @@ export default function BibleReader() {
             </div>
           </div>
           {cols === 2 && <i className="crease" aria-hidden="true" />}
+          {leaf && <Flip leaf={leaf} fs={size} />}
           <button type="button" className="turn l" aria-label="Previous page" onClick={prev} />
           <button type="button" className="turn r" aria-label="Next page" onClick={next} />
         </div>
@@ -239,6 +285,19 @@ export default function BibleReader() {
               ))}</div>
             </>
           )}
+        </div>
+      </dialog>
+
+      <dialog ref={mark} className="pop bible-pop" aria-label="Bookmark" onClick={(e) => { if (e.target === mark.current) mark.current?.close(); }}>
+        <div className="pop-in">
+          <button type="button" className="x" aria-label="Close" onClick={() => mark.current?.close()}>×</button>
+          <h2>Bookmark</h2>
+          <p className="center muted-d">The ribbon keeps your place, like the ribbon in a real Bible.</p>
+          <button type="button" className="btn gold block" onClick={() => { const v = { b, c }; setBm(v); store("slc-bm", `${b}:${c}`); mark.current?.close(); }}>Mark my place: {books[b][0]} {c}</button>
+          {bm && !(bm.b === b && bm.c === c) && (
+            <button type="button" className="btn block" onClick={() => { mark.current?.close(); const t = () => open(bm.b, bm.c); flip(1, t); }}>Go to my bookmark: {books[bm.b][0]} {bm.c}</button>
+          )}
+          {bm && <button type="button" className="back" onClick={() => { setBm(null); try { localStorage.removeItem("slc-bm"); } catch {} mark.current?.close(); }}>Remove bookmark</button>}
         </div>
       </dialog>
 

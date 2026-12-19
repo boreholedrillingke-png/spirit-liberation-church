@@ -215,12 +215,11 @@ dialog.pop{position:fixed}.pop-in{position:relative}
 .seg button[aria-pressed=true]{background:var(--gold);color:var(--ink)}
 .cover{--gap:44px;position:relative;flex:1;min-height:0;display:flex;padding:8px;border-radius:14px;background:linear-gradient(145deg,#4a2a18,#2c160c 55%,#3d2213);box-shadow:0 22px 50px #000b,inset 0 0 0 1px #00000066,inset 0 1px 0 #ffffff22}
 .cover::before{content:"";position:absolute;inset:3px;border:1px solid #f2bb3d88;border-radius:11px;pointer-events:none}
-.ribbon{position:absolute;z-index:3;top:-6px;right:20px;width:12px;height:46px;background:linear-gradient(90deg,#8e1b12,#c42a1c 50%,#8e1b12);clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);box-shadow:0 3px 6px #0008}
 .spread{position:relative;flex:1;min-width:0;min-height:0;display:flex;border-radius:4px 8px 8px 4px;background:
  linear-gradient(90deg,#00000026 0,transparent 16px,transparent calc(100% - 22px),#0000001a 100%),
  radial-gradient(120% 90% at 50% 40%,#fbf3de,#f3e6c4 70%,#e8d6ab);color:#2a1d12;box-shadow:inset 0 0 40px #8a6a3022,3px 3px 0 -1px #e9dcb8,5px 5px 0 -2px #cdb98a,7px 7px 0 -3px #e9dcb8,9px 9px 10px -3px #0009;padding:clamp(14px,2.6dvh,26px) clamp(16px,3vw,34px) clamp(14px,2.6dvh,26px)}
 .flow-clip{flex:1;min-width:0;min-height:0;overflow:hidden;position:relative}
-.flow{height:100%;width:100%;column-count:1;column-gap:var(--gap);column-fill:auto;font:400 var(--fs,20px)/1.55 "EB Garamond",Georgia,serif;transition:transform .55s cubic-bezier(.65,.05,.25,1);animation:pagein .5s ease both}
+.flow{height:100%;width:100%;column-count:1;column-gap:var(--gap);column-fill:auto;font:400 var(--fs,20px)/1.55 "EB Garamond",Georgia,serif;animation:pagein .5s ease both}
 @keyframes pagein{from{opacity:0}}
 .flow[data-dir="-1"]{animation-name:pageinr}
 @keyframes pageinr{from{opacity:0}}
@@ -285,3 +284,38 @@ dialog.bible-pop{width:min(94vw,560px);overflow-y:auto;overscroll-behavior:conta
 .bgclock svg{width:100%;height:100%;display:block}
 @keyframes clockin{from{opacity:0;transform:scale(.92) rotate(-6deg)}}
 @media(min-width:800px){.bgclock{width:min(64dvh,560px);right:auto;left:max(8px,calc(50vw - 560px));top:50%;margin-top:calc(min(64dvh,560px) / -2 + 20px);opacity:.2}}
+
+/* page turning: the old page folds over like paper */
+.spread{perspective:3600px}
+.cover{overflow:hidden}
+.lin.spread{box-shadow:none;background:none;perspective:none;position:relative;flex:none}
+.lin .flow{animation:none}
+.lhalf{position:relative;overflow:hidden;pointer-events:none}
+.lstay{position:absolute;top:0;z-index:3;pointer-events:none;background:inherit;overflow:hidden}
+.lstay.l{left:0}.lstay.r{right:0}
+.lstay .lhalf{background:radial-gradient(120% 90% at 50% 40%,#fbf3de,#f3e6c4 70%,#e8d6ab)}
+.leaf{position:absolute;top:0;z-index:5;transform-style:preserve-3d;pointer-events:none;animation-duration:.85s;animation-timing-function:cubic-bezier(.5,.05,.3,1);animation-fill-mode:both}
+.leaf.two.nx{left:50%;transform-origin:left center;animation-name:turnN}
+.leaf.two.pv{left:0;transform-origin:right center;animation-name:turnP}
+.leaf.one.nx{left:0;transform-origin:left center;animation-name:turnN}
+.leaf.one.pv{left:0;transform-origin:right center;animation-name:turnP}
+@keyframes turnN{from{transform:rotateY(0)}to{transform:rotateY(-180deg)}}
+@keyframes turnP{from{transform:rotateY(0)}to{transform:rotateY(180deg)}}
+.leaf .face{position:absolute;inset:0;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:radial-gradient(120% 90% at 50% 40%,#fbf3de,#f3e6c4 70%,#e8d6ab)}
+.leaf .back{transform:rotateY(180deg);box-shadow:inset 0 0 30px #8a6a3033}
+.leaf .face::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;animation-duration:.85s;animation-fill-mode:both}
+.leaf.nx .front::after{background:linear-gradient(90deg,#0000,#2a160a99);animation-name:shade}
+.leaf.pv .front::after{background:linear-gradient(270deg,#0000,#2a160a99);animation-name:shade}
+.leaf.nx .back::after{background:linear-gradient(270deg,#0000,#2a160a88);animation-name:shadeBack}
+.leaf.pv .back::after{background:linear-gradient(90deg,#0000,#2a160a88);animation-name:shadeBack}
+@keyframes shade{0%{opacity:0}50%{opacity:.85}100%{opacity:1}}
+@keyframes shadeBack{0%{opacity:1}50%{opacity:.8}100%{opacity:0}}
+.leaf.nx .face{box-shadow:-6px 0 22px #0005}.leaf.pv .face{box-shadow:6px 0 22px #0005}
+.lin .flow-clip{overflow:hidden}
+
+/* ribbon bookmark */
+.ribbon{position:absolute;z-index:7;top:0;right:12px;width:44px;height:64px;padding:0;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ribbon i{position:absolute;top:0;left:14px;width:16px;height:30px;background:linear-gradient(90deg,#6e130c,#b3261e 50%,#6e130c);clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);opacity:.55;box-shadow:0 3px 6px #0008;transition:height .5s cubic-bezier(.2,.9,.25,1),opacity .3s}
+.ribbon.set i{height:40px;opacity:.8}
+.ribbon.here i{height:62px;opacity:1}
+.ribbon:hover i{opacity:1}
