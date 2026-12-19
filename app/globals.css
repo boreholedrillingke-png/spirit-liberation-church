@@ -213,11 +213,11 @@ dialog.pop{position:fixed}.pop-in{position:relative}
 .seg{display:flex;border:1px solid #f2bb3d77;border-radius:10px;overflow:hidden;height:38px}
 .seg button{background:transparent;color:var(--mist);border:0;padding:0 11px;font:700 12px Figtree,system-ui,sans-serif;letter-spacing:.06em;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--gold);color:var(--ink)}
-.cover{--gap:44px;position:relative;flex:1;min-height:0;display:flex;padding:8px;border-radius:14px;background:linear-gradient(145deg,#4a2a18,#2c160c 55%,#3d2213);box-shadow:0 22px 50px #000b,inset 0 0 0 1px #00000066,inset 0 1px 0 #ffffff22}
+.cover{--gap:44px;position:relative;flex:1;min-height:0;display:flex;padding:8px 8px 20px;border-radius:14px;background:linear-gradient(145deg,#4a2a18,#2c160c 55%,#3d2213);box-shadow:0 22px 50px #000b,inset 0 0 0 1px #00000066,inset 0 1px 0 #ffffff22}
 .cover::before{content:"";position:absolute;inset:3px;border:1px solid #f2bb3d88;border-radius:11px;pointer-events:none}
 .spread{position:relative;flex:1;min-width:0;min-height:0;display:flex;border-radius:4px 8px 8px 4px;background:
  linear-gradient(90deg,#00000026 0,transparent 16px,transparent calc(100% - 22px),#0000001a 100%),
- radial-gradient(120% 90% at 50% 40%,#fbf3de,#f3e6c4 70%,#e8d6ab);color:#2a1d12;box-shadow:inset 0 0 40px #8a6a3022,3px 3px 0 -1px #e9dcb8,5px 5px 0 -2px #cdb98a,7px 7px 0 -3px #e9dcb8,9px 9px 10px -3px #0009;padding:clamp(14px,2.6dvh,26px) clamp(16px,3vw,34px) clamp(14px,2.6dvh,26px)}
+ radial-gradient(120% 90% at 50% 40%,#fbf3de,#f3e6c4 70%,#e8d6ab);color:#2a1d12;box-shadow:inset 0 0 40px #8a6a3022,2px 0 0 0 #f1d98a,3px 0 0 0 #b88a2b,4px 0 0 0 #f1d98a,5px 0 0 0 #b88a2b,6px 0 0 0 #e6c25d,7px 0 0 0 #a97a22,-1px 0 0 0 #cdb98a;padding:clamp(14px,2.6dvh,26px) clamp(16px,3vw,34px) clamp(14px,2.6dvh,26px)}
 .flow-clip{flex:1;min-width:0;min-height:0;overflow:hidden;position:relative}
 .flow{height:100%;width:100%;column-count:1;column-gap:var(--gap);column-fill:auto;font:400 var(--fs,20px)/1.55 "EB Garamond",Georgia,serif;animation:pagein .5s ease both}
 @keyframes pagein{from{opacity:0}}
@@ -319,3 +319,12 @@ dialog.bible-pop{width:min(94vw,560px);overflow-y:auto;overscroll-behavior:conta
 .ribbon.set i{height:40px;opacity:.8}
 .ribbon.here i{height:62px;opacity:1}
 .ribbon:hover i{opacity:1}
+
+/* thick page block with gilded edges, like a real Bible */
+.spread::after{content:"";position:absolute;left:4px;right:-6px;bottom:-12px;height:12px;border-radius:0 0 8px 6px;pointer-events:none;
+ background:repeating-linear-gradient(180deg,#f8ecc0 0 1px,#c79a3c 1px 2px,#f3dd92 2px 3px,#a97a22 3px 4px);box-shadow:0 8px 14px -4px #000c}
+.spread{margin-right:6px}
+/* the turning page lifts a little and catches light */
+.leaf .face{filter:brightness(1)}
+.leaf.nx .front::after,.leaf.pv .front::after{background:linear-gradient(90deg,#2a160a00 0%,#2a160a66 100%)}
+.cover{perspective:none}
