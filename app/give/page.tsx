@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import CardPop from "@/components/CardPop";
+import CopyEmail from "@/components/CopyEmail";
+import { site } from "@/data/site";
 export const metadata: Metadata = { title: "Give" };
 
 export default function Give() {
@@ -11,12 +13,12 @@ export default function Give() {
       <div className="cards two">
         <CardPop icon="card" title="Interac e-Transfer" summary="Give from your bank app.">
           <p className="just">You can give by Interac e-Transfer from your bank&apos;s app or website.</p>
+          <p className="center"><b className="wrap">{site.email}</b></p>
           <ol className="steps">
-            <li>Contact the church to get the official e-Transfer email.</li>
-            <li>Send your gift through your bank&apos;s e-Transfer service.</li>
+            <li>Open your bank&apos;s app and choose Interac e-Transfer.</li>
+            <li>Send your gift to the email address above.</li>
           </ol>
-          <p className="note">Please confirm the details with the church before you send anything.</p>
-          <Link href="/contact" className="btn gold block">Ask for giving details</Link>
+          <CopyEmail email={site.email} />
         </CardPop>
         <CardPop icon="globe" title="PayPal" summary="Give online with PayPal.">
           <p className="just">You can give online with PayPal.</p>

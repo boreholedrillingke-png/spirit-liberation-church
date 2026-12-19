@@ -13,6 +13,8 @@ export default function Footer() {
       <Link href="/terms">Terms</Link>
       <span className="dot">·</span>
       <a href={site.youtube} target="_blank" rel="noopener noreferrer">YouTube</a>
+      <span className="dot">·</span>
+      <Link href="/install" className="ftr-app">Install app</Link>
     </footer>
   );
 }
