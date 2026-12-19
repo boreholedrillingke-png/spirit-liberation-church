@@ -365,3 +365,21 @@ dialog.bible-pop{width:min(94vw,560px);overflow-y:auto;overscroll-behavior:conta
 .ribbon{top:auto;right:auto;left:50%;bottom:-62px;margin-left:-22px;height:84px;z-index:8}
 .ribbon i{left:15px;top:0;width:15px;height:50px;transform:rotate(-7deg);transform-origin:50% 0;clip-path:polygon(0 0,100% 0,100% 100%,50% 86%,0 100%);opacity:.8}
 .ribbon.set i{height:62px;opacity:.9}.ribbon.here i{height:78px;opacity:1}
+
+/* closer to a real Bible: thicker block, curved page shading, leather edge, gold beads */
+.cover{padding:16px 22px 74px;margin-bottom:34px;transform:perspective(2200px) rotateX(13deg) translateY(-6px);
+ box-shadow:0 1px 0 #7a4630,0 2px 0 #5a3220,0 3px 0 #43251a,0 4px 0 #34190f,0 5px 0 #26120a,0 6px 0 #1b0d06,0 34px 44px -8px #000e,inset 0 2px 0 #ffffff26}
+.bk-pf::before,.bk-pf::after{top:14px;bottom:-48px}
+.bk-pf.two::before{left:-20px;width:calc(50% + 20px);clip-path:polygon(0 0,100% 0,100% 66%,0 100%)}
+.bk-pf.two::after{right:-20px;clip-path:polygon(0 0,100% 0,100% 100%,0 66%)}
+.bk-pf.one::before{left:-16px;right:-16px;clip-path:polygon(0 0,100% 0,100% 100%,0 76%)}
+.pg.l{background:linear-gradient(270deg,#4a2e1488 0,#4a2e1438 30px,transparent 90px),linear-gradient(90deg,#4a2e1455 0,transparent 36px),radial-gradient(120% 90% at 55% 40%,#fbf3de,#f3e6c4 70%,#e6d3a6)}
+.pg.r{background:linear-gradient(90deg,#4a2e1488 0,#4a2e1438 30px,transparent 90px),linear-gradient(270deg,#4a2e1455 0,transparent 36px),radial-gradient(120% 90% at 45% 40%,#fbf3de,#f3e6c4 70%,#e6d3a6)}
+.cover::after{content:"";position:absolute;left:50%;bottom:50px;width:104px;height:10px;margin-left:-52px;z-index:2;pointer-events:none;
+ background:radial-gradient(circle at 50% 50%,#fff0a8 0 1.6px,#d9a936 2.4px,#7a5410 4px,transparent 4.6px) 0 0/10px 10px repeat-x;filter:drop-shadow(0 2px 2px #000a)}
+.cover.shut::after{display:none}
+.bk-pf.two::before{clip-path:polygon(0 0,100% 0,100% calc(100% - 28px),0 100%)}
+.bk-pf.two::after{clip-path:polygon(0 0,100% 0,100% 100%,0 calc(100% - 28px))}
+.bk-pf.one::before{clip-path:polygon(0 0,100% 0,100% 100%,0 calc(100% - 26px))}
+.bk-pf::before,.bk-pf::after{background:linear-gradient(180deg,transparent 40%,#00000070 100%),repeating-linear-gradient(180deg,#f6e8b8 0 1px,#b68636 1px 2px,#ead08a 2px 3px,#9a6e28 3px 4px)}
+@media(max-width:759px){.cover::after{display:none}}
