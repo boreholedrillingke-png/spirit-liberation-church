@@ -7,6 +7,7 @@ import "@fontsource/figtree/700.css";
 import "@fontsource/eb-garamond/latin-400.css";
 import "@fontsource/eb-garamond/latin-500.css";
 import "@fontsource/eb-garamond/latin-400-italic.css";
+import "./stpageflip.css";
 import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";

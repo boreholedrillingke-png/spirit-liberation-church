@@ -16,6 +16,7 @@ export const events: EventItem[] = [
   // SAMPLE EVENTS: replace with the church's real ones.
   { title: "Sunday Worship Service", date: "2026-12-20", time: "10:00 AM", place: "Live online and in church", note: "Join us for worship, the Word and prayer. Everyone is welcome." },
   { title: "Prayer & Deliverance Night", date: "2026-12-23", time: "7:00 PM", place: "Live online", note: "An evening of prayer, worship and ministry. Come expecting a touch from God." },
+  { title: "Thanksgiving Service", date: "2026-12-29", note: "Come and give thanks to God with us for His goodness this year. Time to be confirmed." },
   { title: "Watchnight Service", date: "2026-12-31", time: "10:00 PM", place: "Live online and in church", note: "Cross into the new year in the presence of God with worship and prayer." },
   { title: "New Year Thanksgiving Service", date: "2027-01-03", time: "10:00 AM", place: "Live online and in church", note: "A service of gratitude for what God has done and faith for what He will do." },
 ];

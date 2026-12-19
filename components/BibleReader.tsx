@@ -1,40 +1,21 @@
 "use client";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { PageFlip } from "page-flip";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { base, site } from "@/data/site";
 import { books } from "@/data/books";
 import { loadBook, parseRef, trName, type Tr } from "@/lib/bible";
 
 const OT = 39;
 type Hit = { b: number; c: number; v: number; t: string };
-type Leaf = { d: 1 | -1; two: boolean; W: number; H: number; half: number; front: string; back: string | null };
-const FLIP_MS = 850;
-
-/** A frozen copy of the page area, cut to one half of the open book. */
-function Half({ side, html, leaf, fs }: { side: "l" | "r"; html: string; leaf: Leaf; fs: number }) {
-  return (
-    <div className="lhalf" style={{ width: leaf.half, height: leaf.H }}>
-      <div className="spread lin" style={{ width: leaf.W, height: leaf.H, marginLeft: side === "r" ? -(leaf.W - leaf.half) : 0, ["--fs" as string]: `${fs}px` }} dangerouslySetInnerHTML={{ __html: html }} />
-    </div>
-  );
-}
-
-function Flip({ leaf, fs }: { leaf: Leaf; fs: number }) {
-  const { d, two } = leaf;
-  const frontSide = two ? (d > 0 ? "r" : "l") : "l";
-  const backSide = d > 0 ? "l" : "r";
-  return (
-    <>
-      {two && <div className={`lstay ${d > 0 ? "l" : "r"}`} style={{ width: leaf.half, height: leaf.H }}><Half side={d > 0 ? "l" : "r"} html={leaf.front} leaf={leaf} fs={fs} /></div>}
-      <div className={`leaf ${two ? "two" : "one"} ${d > 0 ? "nx" : "pv"}`} style={{ width: leaf.half, height: leaf.H }} aria-hidden="true">
-        <div className="face front"><Half side={frontSide} html={leaf.front} leaf={leaf} fs={fs} /></div>
-        <div className="face back">{two && leaf.back && <Half side={backSide} html={leaf.back} leaf={leaf} fs={fs} />}</div>
-      </div>
-    </>
-  );
-}
 
 function store(k: string, v?: string): string | null {
   try { if (v !== undefined) localStorage.setItem(k, v); return localStorage.getItem(k); } catch { return null; }
+}
+const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+function chapterHtml(name: string, c: number, verses: string[], hl: number | null) {
+  const body = verses.map((t, i) => t ? `<span id="v${i + 1}" class="${hl === i + 1 ? "vs on" : "vs"}">${i === 0 ? `<span class="dc">${c}</span>` : `<sup class="vn">${i + 1}</sup>`}${esc(t)} </span>` : "").join("");
+  return `<h2 class="bk">${esc(name)}</h2><p class="chno">Chapter ${c}</p><p class="txt">${body}</p>`;
 }
 
 export default function BibleReader() {
@@ -45,24 +26,22 @@ export default function BibleReader() {
   const [size, setSize] = useState(20);
   const [data, setData] = useState<string[][] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [page, setPage] = useState(0);
-  const [pages, setPages] = useState(1);
-  const [cols, setCols] = useState(1);
-  const [dir, setDir] = useState<1 | -1>(1);
+  const [cur, setCur] = useState(0);
+  const [total, setTotal] = useState(1);
+  const [two, setTwo] = useState(false);
+  const [box, setBox] = useState<{ w: number; h: number } | null>(null);
   const [pickBook, setPickBook] = useState<number | null>(null);
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<Hit[] | null>(null);
   const [busy, setBusy] = useState("");
   const [front, setFront] = useState<"shut" | "opening" | "open">("shut");
-  const [leaf, setLeaf] = useState<Leaf | null>(null);
-  const flipping = useRef(false);
   const [bm, setBm] = useState<{ b: number; c: number } | null>(null);
-  const mark = useRef<HTMLDialogElement>(null);
   const goLast = useRef(false);
-  const spread = useRef<HTMLDivElement>(null);
-  const flow = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const pf = useRef<PageFlip | null>(null);
   const pick = useRef<HTMLDialogElement>(null);
   const find = useRef<HTMLDialogElement>(null);
+  const mark = useRef<HTMLDialogElement>(null);
 
   // start-up: remembered choices, then a link like /bible/?b=42&c=3&v=16
   useEffect(() => {
@@ -87,87 +66,109 @@ export default function BibleReader() {
   useEffect(() => {
     let live = true;
     setFailed(false);
-    loadBook(tr, b, base).then((d) => { if (live) { setData(d); } }).catch(() => live && setFailed(true));
+    loadBook(tr, b, base).then((d) => { if (live) setData(d); }).catch(() => live && setFailed(true));
     return () => { live = false; };
   }, [tr, b]);
 
   useEffect(() => { store("slc-pos", `${b}:${c}`); }, [b, c]);
 
-  const chapter = data?.[c - 1] ?? null;
-
-  const measure = useCallback(() => {
-    const s = spread.current, f = flow.current;
-    if (!s || !f) return;
-    const W = f.clientWidth;
-    const two = s.clientWidth >= 760;
-    setCols(two ? 2 : 1);
-    const gap = parseFloat(getComputedStyle(f).columnGap) || 0;
-    const n = Math.max(1, Math.round((f.scrollWidth + gap) / ((W - (two ? gap : 0)) / (two ? 2 : 1) + gap)));
-    const total = Math.max(1, Math.ceil(n / (two ? 2 : 1)));
-    setPages(total);
-    setPage((p) => (goLast.current ? (goLast.current = false, total - 1) : Math.min(p, total - 1)));
+  // size of the area the book may use
+  useEffect(() => {
+    const el = stage.current;
+    if (!el) return;
+    let t: ReturnType<typeof setTimeout>;
+    const read = () => setBox({ w: Math.floor(el.clientWidth), h: Math.floor(el.clientHeight) });
+    read();
+    const ro = new ResizeObserver(() => { clearTimeout(t); t = setTimeout(read, 150); });
+    ro.observe(el);
+    return () => { clearTimeout(t); ro.disconnect(); };
   }, []);
 
-  useLayoutEffect(() => { measure(); }, [chapter, size, cols, measure]);
-  useEffect(() => {
-    const s = spread.current;
-    if (!s) return;
-    const ro = new ResizeObserver(measure);
-    ro.observe(s);
-    document.fonts?.ready.then(measure);
-    return () => ro.disconnect();
-  }, [measure]);
+  const chapter = data?.[c - 1] ?? null;
 
-  // jump to the page that holds the chosen verse
+  // build the real, bendable pages for this chapter
   useEffect(() => {
-    if (hl === null || !chapter) return;
-    const f = flow.current, el = document.getElementById(`v${hl}`);
-    if (!f || !el) return;
-    const W = f.clientWidth, gap = parseFloat(getComputedStyle(f).columnGap) || 0;
-    const left = el.getBoundingClientRect().left - f.getBoundingClientRect().left;
-    setPage(Math.max(0, Math.floor(left / (W + gap))));
-  }, [hl, chapter, pages]);
+    const host = stage.current;
+    if (!host || !box || !chapter || box.w < 200 || box.h < 200) return;
+    const isTwo = box.w >= 760;
+    const pageW = isTwo ? Math.floor(box.w / 2) - 1 : box.w;
+    const pageH = box.h;
+    const padX = isTwo ? 34 : 22, padY = 20;
+    const cw = pageW - padX * 2, ch = pageH - padY * 2 - 8;
+    const html = chapterHtml(books[b][0], c, chapter, hl);
+    const flowStyle = `width:${cw}px;height:${ch}px;column-width:${cw}px;column-gap:0;column-count:auto;font-size:${size}px`;
 
-  const open = (nb: number, nc: number, v: number | null = null, d: 1 | -1 = 1) => {
-    setDir(d); setPage(0); setHl(v); setB(nb); setC(nc);
-  };
-  const snap = (el: HTMLElement) => `<div class="flow-clip">${el.outerHTML.replace(/ id="[^"]*"/g, "")}</div>`;
-  /** Turns the page like paper: freezes the old page, applies the change underneath, and folds the old page over. */
-  const flip = (d: 1 | -1, apply: () => void) => {
-    const sp = spread.current, f = flow.current;
-    if (flipping.current) return;
-    if (!sp || !f || !chapter || front !== "open" || matchMedia("(prefers-reduced-motion: reduce)").matches) { apply(); return; }
-    const two = cols === 2, W = sp.clientWidth, H = sp.clientHeight;
-    flipping.current = true;
-    setLeaf({ d, two, W, H, half: two ? W / 2 : W, front: snap(f), back: null });
-    apply();
-    setTimeout(() => { const f2 = flow.current; if (f2) setLeaf((l) => (l ? { ...l, back: snap(f2) } : l)); }, 90);
-    setTimeout(() => { flipping.current = false; setLeaf(null); }, FLIP_MS + 60);
-  };
+    // measure how many pages the chapter needs
+    const m = document.createElement("div");
+    m.className = "bk-measure";
+    m.innerHTML = `<div class="flow" style="${flowStyle}">${html}</div>`;
+    host.appendChild(m);
+    const mf = m.firstElementChild as HTMLElement;
+    let n = Math.max(1, Math.round(mf.scrollWidth / cw));
+    let vcol = 0;
+    if (hl !== null) {
+      const v = m.querySelector(`#v${hl}`) as HTMLElement | null;
+      if (v) vcol = Math.max(0, Math.floor((v.getBoundingClientRect().left - mf.getBoundingClientRect().left + 2) / cw));
+    }
+    m.remove();
+    const count = isTwo && n % 2 ? n + 1 : n;
+
+    const pages: HTMLElement[] = [];
+    for (let k = 0; k < count; k++) {
+      const pg = document.createElement("div");
+      pg.className = `pg ${isTwo ? (k % 2 ? "r" : "l") : "o"}`;
+      pg.dataset.density = "soft";
+      pg.innerHTML = k < n
+        ? `<div class="pg-in" style="padding:${padY}px ${padX}px"><div class="pg-clip" style="width:${cw}px;height:${ch}px"><div class="flow" style="${flowStyle};transform:translateX(${-k * cw}px)">${html}</div></div><span class="pn">${k + 1}</span></div>`
+        : `<div class="pg-in"></div>`;
+      pages.push(pg);
+    }
+    let start = hl !== null ? vcol : goLast.current ? count - 1 : 0;
+    goLast.current = false;
+    if (isTwo) start -= start % 2;
+    start = Math.min(start, count - 1);
+
+    const el = document.createElement("div");
+    el.className = "bk-pf";
+    host.appendChild(el);
+    const flipper = new PageFlip(el, {
+      width: pageW, height: pageH, size: "fixed" as never, startPage: start, drawShadow: true, flippingTime: 1000,
+      usePortrait: true, maxShadowOpacity: 0.6, showCover: false, mobileScrollSupport: false, useMouseEvents: true,
+      swipeDistance: 25, showPageCorners: true, autoSize: true,
+    });
+    flipper.loadFromHTML(pages);
+    flipper.on("flip", (e) => setCur(Number(e.data)));
+    pf.current = flipper;
+    setTwo(isTwo); setTotal(count); setCur(start);
+    return () => { pf.current = null; try { flipper.destroy(); } catch {} };
+  }, [chapter, box, size, b, c, hl, tr]);
+
+  const lastIdx = () => total - (two ? 2 : 1);
+  const open = (nb: number, nc: number, v: number | null = null) => { setHl(v); setB(nb); setC(nc); };
   const next = () => {
-    const go = page < pages - 1 ? () => { setDir(1); setPage(page + 1); }
-      : c < books[b][1] ? () => open(b, c + 1)
-      : b < books.length - 1 ? () => open(b + 1, 1) : null;
-    if (go) flip(1, go);
+    const f = pf.current;
+    if (f && cur < lastIdx()) { f.flipNext("top" as never); return; }
+    if (c < books[b][1]) open(b, c + 1);
+    else if (b < books.length - 1) open(b + 1, 1);
   };
   const prev = () => {
-    const go = page > 0 ? () => { setDir(-1); setPage(page - 1); }
-      : c > 1 ? () => { goLast.current = true; open(b, c - 1, null, -1); }
-      : b > 0 ? () => { goLast.current = true; open(b - 1, books[b - 1][1], null, -1); } : null;
-    if (go) flip(-1, go);
+    const f = pf.current;
+    if (f && cur > 0) { f.flipPrev("top" as never); return; }
+    if (c > 1) { goLast.current = true; open(b, c - 1); }
+    else if (b > 0) { goLast.current = true; open(b - 1, books[b - 1][1]); }
   };
+  const nextRef = useRef(next), prevRef = useRef(prev);
+  nextRef.current = next; prevRef.current = prev;
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement)?.closest("input,dialog")) return;
-      if (e.key === "ArrowRight") next();
-      if (e.key === "ArrowLeft") prev();
+      if (e.key === "ArrowRight") nextRef.current();
+      if (e.key === "ArrowLeft") prevRef.current();
     };
     addEventListener("keydown", k);
     return () => removeEventListener("keydown", k);
-  });
-
-  const touch = useRef<number | null>(null);
+  }, []);
 
   const changeTr = (t: Tr) => { setTr(t); store("slc-tr", t); setHits(null); };
   const changeSize = (d: number) => { const s = Math.min(30, Math.max(16, size + d)); setSize(s); store("slc-size", String(s)); };
@@ -195,13 +196,12 @@ export default function BibleReader() {
 
   const ref = parseRef(q);
   const go = (nb: number, nc: number, v: number | null) => { find.current?.close(); pick.current?.close(); open(nb, nc, v); };
-
   const openBook = () => {
     if (front !== "shut") return;
     setFront("opening");
     setTimeout(() => setFront("open"), 950);
   };
-  const shift = `translateX(calc(${-page} * (100% + var(--gap))))`;
+  void useCallback;
 
   return (
     <div className="bible">
@@ -233,37 +233,15 @@ export default function BibleReader() {
           </button>
         )}
         <button type="button" className={`ribbon${bm ? (bm.b === b && bm.c === c ? " here" : " set") : ""}`} aria-label="Bookmark" onClick={() => mark.current?.showModal()}><i /></button>
-        <div
-          className="spread" ref={spread} style={{ ["--fs" as string]: `${size}px` }}
-          onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
-          onTouchEnd={(e) => { if (touch.current === null) return; const d = e.changedTouches[0].clientX - touch.current; touch.current = null; if (Math.abs(d) > 50) (d < 0 ? next : prev)(); }}
-        >
-          <div className="flow-clip">
-            <div className="flow" ref={flow} style={{ transform: shift }} key={`${tr}-${b}-${c}`} data-dir={dir}>
-              {failed ? <p className="bible-msg">This chapter could not load. Check your internet and try again.</p>
-                : !chapter ? <p className="bible-msg">Opening…</p>
-                : (
-                  <>
-                    <h2 className="bk">{books[b][0]}</h2>
-                    <p className="chno">Chapter {c}</p>
-                    <p className="txt">
-                      {chapter.map((t, i) => t ? (
-                        <span key={i} id={`v${i + 1}`} className={hl === i + 1 ? "vs on" : "vs"}>
-                          {i === 0 ? <span className="dc">{c}</span> : <sup className="vn">{i + 1}</sup>}{t}{" "}
-                        </span>
-                      ) : null)}
-                    </p>
-                  </>
-                )}
-            </div>
-          </div>
-          {cols === 2 && <i className="crease" aria-hidden="true" />}
-          {leaf && <Flip leaf={leaf} fs={size} />}
-          <button type="button" className="turn l" aria-label="Previous page" onClick={prev} />
-          <button type="button" className="turn r" aria-label="Next page" onClick={next} />
+        <div className="stage" ref={stage}>
+          {failed && <p className="bible-msg">This chapter could not load. Check your internet and try again.</p>}
         </div>
       </div>
-      <p className="folio">{page + 1} / {pages} <span>·</span> {trName[tr]}</p>
+      <div className="folio">
+        <button type="button" className="fbtn" aria-label="Previous page" onClick={prev}>‹</button>
+        <span>{Math.min(cur + 1, total)}{two && cur + 2 <= total ? `–${cur + 2}` : ""} / {total} <i>·</i> {trName[tr]}</span>
+        <button type="button" className="fbtn" aria-label="Next page" onClick={next}>›</button>
+      </div>
 
       <dialog ref={pick} className="pop bible-pop" aria-label="Choose a book" onClick={(e) => { if (e.target === pick.current) pick.current?.close(); }}>
         <div className="pop-in">
@@ -295,7 +273,7 @@ export default function BibleReader() {
           <p className="center muted-d">The ribbon keeps your place, like the ribbon in a real Bible.</p>
           <button type="button" className="btn gold block" onClick={() => { const v = { b, c }; setBm(v); store("slc-bm", `${b}:${c}`); mark.current?.close(); }}>Mark my place: {books[b][0]} {c}</button>
           {bm && !(bm.b === b && bm.c === c) && (
-            <button type="button" className="btn block" onClick={() => { mark.current?.close(); const t = () => open(bm.b, bm.c); flip(1, t); }}>Go to my bookmark: {books[bm.b][0]} {bm.c}</button>
+            <button type="button" className="btn block" onClick={() => { mark.current?.close(); open(bm.b, bm.c); }}>Go to my bookmark: {books[bm.b][0]} {bm.c}</button>
           )}
           {bm && <button type="button" className="back" onClick={() => { setBm(null); try { localStorage.removeItem("slc-bm"); } catch {} mark.current?.close(); }}>Remove bookmark</button>}
         </div>
