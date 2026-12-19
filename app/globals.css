@@ -268,8 +268,8 @@ dialog.bible-pop{width:min(94vw,560px);overflow-y:auto;overscroll-behavior:conta
 /* install app prompt */
 .install{position:fixed;z-index:40;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(92vw,360px);text-align:center;animation:rise .5s .6s cubic-bezier(.2,.9,.25,1) both}
 .install-b{width:100%;font:700 14px Figtree,system-ui,sans-serif;color:var(--ink);background:linear-gradient(135deg,#ffd469,#e9a92d);border:0;border-radius:99px;padding:11px 18px;box-shadow:0 10px 28px #000a;cursor:pointer}
-.install p{margin-top:6px;background:#0b1138f2;border:1px solid #f2bb3d66;border-radius:12px;padding:8px 12px;font-size:13px}
-.install{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.install-b{flex:1;width:auto}.install p{width:100%}.install-x{flex:none;width:38px;height:38px;border-radius:50%;border:1px solid #f2bb3d88;background:#0b1138ee;color:#fff;font-size:20px;cursor:pointer}
+.install>p{margin-top:6px;background:#0b1138f2;border:1px solid #f2bb3d66;border-radius:12px;padding:8px 12px;font-size:13px}
+.install{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.install-b{flex:1;width:auto}.install>p{width:100%}.install-x{flex:none;width:38px;height:38px;border-radius:50%;border:1px solid #f2bb3d88;background:#0b1138ee;color:#fff;font-size:20px;cursor:pointer}
 
 /* wall clock */
 .clock-tile{border:0;font:inherit;cursor:pointer;justify-content:center}
@@ -383,3 +383,7 @@ dialog.bible-pop{width:min(94vw,560px);overflow-y:auto;overscroll-behavior:conta
 .bk-pf.one::before{clip-path:polygon(0 0,100% 0,100% 100%,0 calc(100% - 26px))}
 .bk-pf::before,.bk-pf::after{background:linear-gradient(180deg,transparent 40%,#00000070 100%),repeating-linear-gradient(180deg,#f6e8b8 0 1px,#b68636 1px 2px,#ead08a 2px 3px,#9a6e28 3px 4px)}
 @media(max-width:759px){.cover::after{display:none}}
+
+.steps{display:grid;gap:10px;padding-left:22px;font-size:14.5px;line-height:1.5;text-align:left}
+.steps li::marker{font-weight:800;color:#b3261e}
+.shareic{vertical-align:-5px;color:#1b6ef3;margin:0 2px}

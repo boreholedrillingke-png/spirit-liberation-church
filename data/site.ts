@@ -56,6 +56,9 @@ export const menuGroups: { title: string; small?: boolean; items: MenuItem[] }[]
     { href: "/about", label: "About", icon: "people" },
     { href: "/mission", label: "Mission & Vision", icon: "eye" },
   ] },
+  { title: "App", small: true, items: [
+    { href: "/install", label: "Install the app", icon: "gift" },
+  ] },
   { title: "Policies", small: true, items: [
     { href: "/privacy", label: "Privacy Policy", icon: "shield" },
     { href: "/terms", label: "Terms & Conditions", icon: "doc" },

@@ -1,24 +1,28 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { base } from "@/data/site";
+import { IphoneSteps } from "./InstallSteps";
 
-type Evt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
+type Evt = Event & { prompt: () => Promise<void> };
 
-/** Registers the service worker and shows an "Install app" button where the phone allows it. */
+/** Registers the service worker and offers installation: one tap on Android, clear steps on iPhone. */
 export default function AppSetup() {
   const [can, setCan] = useState(false);
   const [ios, setIos] = useState(false);
-  const [help, setHelp] = useState(false);
+  const [notSafari, setNotSafari] = useState(false);
   const [gone, setGone] = useState(false);
   const ev = useRef<Evt | null>(null);
+  const dlg = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     if ("serviceWorker" in navigator) navigator.serviceWorker.register(`${base}/sw.js`, { scope: `${base}/` }).catch(() => {});
     const standalone = matchMedia("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone;
     if (standalone) return;
     try { if (localStorage.getItem("slc-install-x")) return; } catch {}
-    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    const ua = navigator.userAgent;
+    const isIos = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     setIos(isIos);
+    setNotSafari(isIos && /crios|fxios|edgios|opios|gsa\//i.test(ua));
     const h = (e: Event) => { e.preventDefault(); ev.current = e as Evt; setCan(true); };
     addEventListener("beforeinstallprompt", h);
     addEventListener("appinstalled", () => { setCan(false); setIos(false); });
@@ -29,13 +33,21 @@ export default function AppSetup() {
   const dismiss = () => { setGone(true); try { localStorage.setItem("slc-install-x", "1"); } catch {} };
   const click = async () => {
     if (ev.current) { await ev.current.prompt(); ev.current = null; setCan(false); }
-    else setHelp((v) => !v);
+    else dlg.current?.showModal();
   };
   return (
     <div className="install">
-      <button type="button" className="install-b" onClick={click}>Install the app</button>
+      <button type="button" className="install-b" onClick={click}>{ios ? "Install on iPhone" : "Install the app"}</button>
       <button type="button" className="install-x" aria-label="Hide" onClick={dismiss}>×</button>
-      {help && <p>On iPhone: tap the <b>Share</b> button in Safari, then <b>Add to Home Screen</b>.</p>}
+      <dialog ref={dlg} className="pop" aria-label="Install on iPhone" onClick={(e) => { if (e.target === dlg.current) dlg.current?.close(); }}>
+        <div className="pop-in">
+          <button type="button" className="x" aria-label="Close" onClick={() => dlg.current?.close()}>×</button>
+          <h2>Install on iPhone</h2>
+          {notSafari && <p className="note">You are not in Safari. Tap and hold the website address, copy it, and open it in Safari first.</p>}
+          <IphoneSteps />
+          <p className="center muted-d">Apple has no one-tap button, so it takes these four steps once.</p>
+        </div>
+      </dialog>
     </div>
   );
 }
