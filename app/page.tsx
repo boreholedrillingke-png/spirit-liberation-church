@@ -7,6 +7,7 @@ import { base, site } from "@/data/site";
 export default function Home() {
   return (
     <>
+      <WallClock />
       <section className="hero">
         <div className="hero-text">
           <p className="eyebrow">Welcome to {site.name}</p>
@@ -28,7 +29,6 @@ export default function Home() {
         <Link href="/live" className="tile"><i className="ico"><Icon name="live" /></i><b>Join live</b><span className="sum">Worship with us online.</span></Link>
         <Link href="/bible" className="tile"><i className="ico"><Icon name="book" /></i><b>Bible</b><span className="sum">Read the Word online.</span></Link>
         <Link href="/give" className="tile"><i className="ico"><Icon name="gift" /></i><b>Give</b><span className="sum">Support the ministry.</span></Link>
-        <WallClock />
       </section>
     </>
   );
