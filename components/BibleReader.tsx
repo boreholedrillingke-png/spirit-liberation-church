@@ -23,7 +23,7 @@ export default function BibleReader() {
   const [b, setB] = useState(42); // John
   const [c, setC] = useState(1);
   const [hl, setHl] = useState<number | null>(null);
-  const [size, setSize] = useState(20);
+  const [size, setSize] = useState(16);
   const [data, setData] = useState<string[][] | null>(null);
   const [failed, setFailed] = useState(false);
   const [cur, setCur] = useState(0);
@@ -50,7 +50,7 @@ export default function BibleReader() {
     const mm = store("slc-bm")?.match(/^(\d+):(\d+)$/);
     if (mm && Number(mm[1]) < books.length) setBm({ b: Number(mm[1]), c: Number(mm[2]) });
     const s = Number(store("slc-size"));
-    if (s >= 16 && s <= 30) setSize(s);
+    if (s >= 12 && s <= 30) setSize(s);
     const p = new URLSearchParams(location.search);
     const pb = Number(p.get("b")), pc = Number(p.get("c")), pv = Number(p.get("v"));
     if (p.has("b") && pb >= 0 && pb < books.length) {
@@ -91,9 +91,9 @@ export default function BibleReader() {
     const host = stage.current;
     if (!host || !box || !chapter || box.w < 200 || box.h < 200) return;
     const isTwo = box.w >= 760;
-    const pageW = isTwo ? Math.floor(box.w / 2) - 1 : box.w;
     const pageH = box.h;
-    const padX = isTwo ? 34 : 22, padY = 20;
+    const pageW = Math.min(isTwo ? Math.floor(box.w / 2) - 1 : box.w, Math.floor(pageH * 0.68));
+    const padX = isTwo ? 30 : 20, padY = 18;
     const cw = pageW - padX * 2, ch = pageH - padY * 2 - 8;
     const html = chapterHtml(books[b][0], c, chapter, hl);
     const flowStyle = `width:${cw}px;height:${ch}px;column-width:${cw}px;column-gap:0;column-count:auto;font-size:${size}px`;
@@ -171,7 +171,7 @@ export default function BibleReader() {
   }, []);
 
   const changeTr = (t: Tr) => { setTr(t); store("slc-tr", t); setHits(null); };
-  const changeSize = (d: number) => { const s = Math.min(30, Math.max(16, size + d)); setSize(s); store("slc-size", String(s)); };
+  const changeSize = (d: number) => { const s = Math.min(26, Math.max(12, size + d)); setSize(s); store("slc-size", String(s)); };
 
   const run = async (text: string) => {
     setQ(text);
@@ -214,8 +214,8 @@ export default function BibleReader() {
             <button key={t} type="button" aria-pressed={tr === t} onClick={() => changeTr(t)} title={trName[t]}>{t.toUpperCase()}</button>
           ))}
         </div>
-        <button type="button" className="bar-b" aria-label="Smaller text" onClick={() => changeSize(-2)}>A<small>−</small></button>
-        <button type="button" className="bar-b" aria-label="Larger text" onClick={() => changeSize(2)}>A<small>+</small></button>
+        <button type="button" className="bar-b" aria-label="Smaller text" onClick={() => changeSize(-1)}>A<small>−</small></button>
+        <button type="button" className="bar-b" aria-label="Larger text" onClick={() => changeSize(1)}>A<small>+</small></button>
         <button type="button" className="bar-b" aria-label="Search the Bible" onClick={() => { find.current?.showModal(); }}>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
         </button>
@@ -236,11 +236,11 @@ export default function BibleReader() {
         <div className="stage" ref={stage}>
           {failed && <p className="bible-msg">This chapter could not load. Check your internet and try again.</p>}
         </div>
-      </div>
-      <div className="folio">
+        <div className="folio">
         <button type="button" className="fbtn" aria-label="Previous page" onClick={prev}>‹</button>
         <span>{Math.min(cur + 1, total)}{two && cur + 2 <= total ? `–${cur + 2}` : ""} / {total} <i>·</i> {trName[tr]}</span>
         <button type="button" className="fbtn" aria-label="Next page" onClick={next}>›</button>
+        </div>
       </div>
 
       <dialog ref={pick} className="pop bible-pop" aria-label="Choose a book" onClick={(e) => { if (e.target === pick.current) pick.current?.close(); }}>

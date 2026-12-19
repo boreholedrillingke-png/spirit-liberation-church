@@ -390,3 +390,12 @@ dialog.bible-pop{width:min(94vw,560px);overflow-y:auto;overscroll-behavior:conta
 
 @media(max-width:520px){.menu-tx{display:none}.menu-btn{padding:9px 11px}}
 @media(min-width:900px){:root{--hh:68px}.brand img{width:46px;height:46px}.brand span{font-size:30px;white-space:nowrap}}
+
+/* bigger book, like a real Bible: less leather, page controls sit on the leather edge */
+.bible{gap:6px}
+.cover{margin:0 2px 8px;padding:12px 14px 46px;transform:perspective(2600px) rotateX(7deg) translateY(-2px)}
+.cover::after{display:none}
+.folio{position:absolute;left:18px;right:18px;bottom:8px;z-index:9;justify-content:space-between}
+.folio span{display:none}
+.ribbon{bottom:-44px}
+.bk-pf::before,.bk-pf::after{bottom:-30px}
