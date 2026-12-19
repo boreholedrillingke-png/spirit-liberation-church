@@ -9,24 +9,17 @@ export default function Give() {
   return (
     <>
       <h1 className="title">Give</h1>
-      <p className="just lead">Thank you for supporting the work of the ministry.</p>
+      <p className="just lead">Thank you for your love and your prayers. If the Lord lays it on your heart to bless this ministry, you are most welcome to do so in the ways below. There is never any pressure.</p>
       <div className="cards two">
-        <CardPop icon="card" title="Interac e-Transfer" summary="Give from your bank app.">
-          <p className="just">You can give by Interac e-Transfer from your bank&apos;s app or website.</p>
+        <CardPop icon="card" title="Interac e-Transfer" summary="A simple way to bless the ministry.">
+          <p className="just">If you wish to give by Interac e-Transfer, you are welcome to use this email address in your bank&apos;s app or website.</p>
           <p className="center"><b className="wrap">{site.email}</b></p>
-          <ol className="steps">
-            <li>Open your bank&apos;s app and choose Interac e-Transfer.</li>
-            <li>Send your gift to the email address above.</li>
-          </ol>
+          <p className="just">Your bank will guide you through the rest. Thank you, and God bless you.</p>
           <CopyEmail email={site.email} />
         </CardPop>
-        <CardPop icon="globe" title="PayPal" summary="Give online with PayPal.">
-          <p className="just">You can give online with PayPal.</p>
-          <ol className="steps">
-            <li>Contact the church to get the official PayPal link.</li>
-            <li>Give only through a link that came from the church.</li>
-          </ol>
-          <Link href="/contact" className="btn gold block">Ask for the PayPal link</Link>
+        <CardPop icon="globe" title="PayPal" summary="If you prefer to give online.">
+          <p className="just">If you prefer PayPal, we would be glad to share the church&apos;s link with you. You are welcome to send us a message and we will gladly reply.</p>
+          <Link href="/contact" className="btn gold block">Message us about PayPal</Link>
         </CardPop>
       </div>
     </>

@@ -14,8 +14,8 @@ export default function Terms() {
         <CardPop icon="play" title="Content & videos" summary="Owned by the church.">
           <p className="just">Sermons, videos, images and text belong to Spirit Liberation Church unless stated otherwise. You may watch and share links to them. Please do not copy, sell or change them without our permission.</p>
         </CardPop>
-        <CardPop icon="gift" title="Giving" summary="Use confirmed details only.">
-          <p className="just">Gifts are voluntary. Please give only through the details published on our Give page, and contact us if you are unsure that a request for money is genuinely from the church.</p>
+        <CardPop icon="gift" title="Giving" summary="Always a free choice.">
+          <p className="just">Giving is always voluntary, and it is never required in order to take part in the life of the church. If you choose to give, you are welcome to use the details on our Give page, and you can contact us at any time to confirm them.</p>
         </CardPop>
         <CardPop icon="heart" title="Prayer requests" summary="Not emergency help.">
           <p className="just">We pray for every request we receive. Prayer is not a replacement for emergency, medical, legal or mental health help. If you are in danger or need urgent care, please call your local emergency number.</p>
