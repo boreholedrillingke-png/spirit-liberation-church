@@ -96,7 +96,8 @@ export default function BibleReader() {
     const padX = isTwo ? 30 : 20, padY = 18;
     const cw = pageW - padX * 2, ch = pageH - padY * 2 - 8;
     const html = chapterHtml(books[b][0], c, chapter, hl);
-    const flowStyle = `width:${cw}px;height:${ch}px;column-width:${cw}px;column-gap:0;column-count:auto;font-size:${size}px`;
+    const gap = isTwo ? 18 : 14, colW = Math.floor((cw - gap) / 2), stride = colW + gap;
+    const flowStyle = `width:${cw}px;height:${ch}px;column-width:${colW}px;column-gap:${gap}px;column-rule:1px solid #b8995a66;column-count:auto;font-size:${size}px`;
 
     // measure how many pages the chapter needs
     const m = document.createElement("div");
@@ -104,11 +105,12 @@ export default function BibleReader() {
     m.innerHTML = `<div class="flow" style="${flowStyle}">${html}</div>`;
     host.appendChild(m);
     const mf = m.firstElementChild as HTMLElement;
-    let n = Math.max(1, Math.round(mf.scrollWidth / cw));
+    const cols = Math.max(1, Math.round((mf.scrollWidth + gap) / stride));
+    const n = Math.ceil(cols / 2);
     let vcol = 0;
     if (hl !== null) {
       const v = m.querySelector(`#v${hl}`) as HTMLElement | null;
-      if (v) vcol = Math.max(0, Math.floor((v.getBoundingClientRect().left - mf.getBoundingClientRect().left + 2) / cw));
+      if (v) vcol = Math.max(0, Math.floor(Math.floor((v.getBoundingClientRect().left - mf.getBoundingClientRect().left + 2) / stride) / 2));
     }
     m.remove();
     const count = isTwo && n % 2 ? n + 1 : n;
@@ -119,7 +121,7 @@ export default function BibleReader() {
       pg.className = `pg ${isTwo ? (k % 2 ? "r" : "l") : "o"}`;
       pg.dataset.density = "soft";
       pg.innerHTML = k < n
-        ? `<div class="pg-in" style="padding:${padY}px ${padX}px"><div class="pg-clip" style="width:${cw}px;height:${ch}px"><div class="flow" style="${flowStyle};transform:translateX(${-k * cw}px)">${html}</div></div><span class="pn">${k + 1}</span></div>`
+        ? `<div class="pg-in" style="padding:${padY}px ${padX}px"><div class="pg-clip" style="width:${cw}px;height:${ch}px"><div class="flow" style="${flowStyle};transform:translateX(${-k * 2 * stride}px)">${html}</div></div><span class="pn">${k + 1}</span></div>`
         : `<div class="pg-in"></div>`;
       pages.push(pg);
     }
