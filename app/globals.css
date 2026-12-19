@@ -346,3 +346,22 @@ dialog.bible-pop{width:min(94vw,560px);overflow-y:auto;overscroll-behavior:conta
 .fbtn{width:36px;height:30px;border-radius:9px;border:1px solid #f2bb3d77;background:#ffffff14;color:#fff;font-size:20px;line-height:1;cursor:pointer}
 .fbtn:hover{background:#f2bb3d33}
 .cover{overflow:visible}
+
+/* an open Bible seen from the front and slightly above */
+.bible{perspective:none}
+.cover{margin:6px 4px 30px;padding:16px 18px 46px;border-radius:10px 10px 16px 16px;transform:perspective(2200px) rotateX(11deg) translateY(-6px);transform-origin:50% 55%;
+ background:linear-gradient(180deg,#5a3320,#3a1f12 60%,#2a1409);box-shadow:0 30px 40px -10px #000d,inset 0 2px 0 #ffffff26,inset 0 -3px 0 #00000066}
+.cover::before{inset:7px;border:1px dashed #e9c46a77;border-radius:7px}
+.stage{z-index:1}
+.bk-pf::before,.bk-pf::after{content:"";position:absolute;z-index:-1;top:16px;bottom:-24px;pointer-events:none;
+ background:linear-gradient(180deg,transparent 50%,#0000008c 100%),repeating-linear-gradient(180deg,#f6e8b8 0 1px,#b68636 1px 2px,#ead08a 2px 3px,#9a6e28 3px 4px)}
+.bk-pf.two::before{left:-14px;width:calc(50% + 14px);clip-path:polygon(0 0,100% 0,100% 70%,0 100%);border-radius:0 0 0 14px;box-shadow:none}
+.bk-pf.two::after{left:50%;right:-14px;clip-path:polygon(0 0,100% 0,100% 100%,0 70%)}
+.bk-pf.one::before{left:-12px;right:-12px;clip-path:polygon(0 0,100% 0,100% 100%,0 78%)}
+.bk-pf.one::after{display:none}
+.pg.l{background:linear-gradient(270deg,#5a3a1a70 0,#5a3a1a28 28px,transparent 72px),radial-gradient(120% 90% at 50% 40%,#fbf3de,#f3e6c4 70%,#e8d6ab)}
+.pg.r{background:linear-gradient(90deg,#5a3a1a70 0,#5a3a1a28 28px,transparent 72px),radial-gradient(120% 90% at 50% 40%,#fbf3de,#f3e6c4 70%,#e8d6ab)}
+.pg.o{background:linear-gradient(90deg,#5a3a1a50 0,#5a3a1a1c 20px,transparent 48px),radial-gradient(120% 90% at 50% 40%,#fbf3de,#f3e6c4 70%,#e8d6ab)}
+.ribbon{top:auto;right:auto;left:50%;bottom:-62px;margin-left:-22px;height:84px;z-index:8}
+.ribbon i{left:15px;top:0;width:15px;height:50px;transform:rotate(-7deg);transform-origin:50% 0;clip-path:polygon(0 0,100% 0,100% 100%,50% 86%,0 100%);opacity:.8}
+.ribbon.set i{height:62px;opacity:.9}.ribbon.here i{height:78px;opacity:1}

@@ -129,7 +129,7 @@ export default function BibleReader() {
     start = Math.min(start, count - 1);
 
     const el = document.createElement("div");
-    el.className = "bk-pf";
+    el.className = `bk-pf ${isTwo ? "two" : "one"}`;
     host.appendChild(el);
     const flipper = new PageFlip(el, {
       width: pageW, height: pageH, size: "fixed" as never, startPage: start, drawShadow: true, flippingTime: 1000,
