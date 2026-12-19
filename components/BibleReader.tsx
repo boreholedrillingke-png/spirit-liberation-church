@@ -23,7 +23,7 @@ export default function BibleReader() {
   const [b, setB] = useState(42); // John
   const [c, setC] = useState(1);
   const [hl, setHl] = useState<number | null>(null);
-  const [size, setSize] = useState(16);
+  const [size, setSize] = useState(13);
   const [data, setData] = useState<string[][] | null>(null);
   const [failed, setFailed] = useState(false);
   const [cur, setCur] = useState(0);
@@ -50,7 +50,7 @@ export default function BibleReader() {
     const mm = store("slc-bm")?.match(/^(\d+):(\d+)$/);
     if (mm && Number(mm[1]) < books.length) setBm({ b: Number(mm[1]), c: Number(mm[2]) });
     const s = Number(store("slc-size"));
-    if (s >= 12 && s <= 30) setSize(s);
+    if (s >= 8 && s <= 30) setSize(s);
     const p = new URLSearchParams(location.search);
     const pb = Number(p.get("b")), pc = Number(p.get("c")), pv = Number(p.get("v"));
     if (p.has("b") && pb >= 0 && pb < books.length) {
@@ -171,7 +171,7 @@ export default function BibleReader() {
   }, []);
 
   const changeTr = (t: Tr) => { setTr(t); store("slc-tr", t); setHits(null); };
-  const changeSize = (d: number) => { const s = Math.min(26, Math.max(12, size + d)); setSize(s); store("slc-size", String(s)); };
+  const changeSize = (d: number) => { const s = Math.min(26, Math.max(8, size + d)); setSize(s); store("slc-size", String(s)); };
 
   const run = async (text: string) => {
     setQ(text);
