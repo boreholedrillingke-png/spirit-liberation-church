@@ -1,14 +1,17 @@
 "use client";
 import { schedule, site } from "@/data/site";
 import { parts } from "@/lib/schedule";
-import { useLiveState } from "./LiveStatus";
+import { useLive } from "./LiveStatus";
 
-const embed = `https://www.youtube-nocookie.com/embed/live_stream?channel=${site.channelId}&rel=0&playsinline=1&iv_load_policy=3&fs=1`;
+const embed = (id?: string) =>
+  id
+    ? `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1&iv_load_policy=3`
+    : `https://www.youtube-nocookie.com/embed/live_stream?channel=${site.channelId}&rel=0&playsinline=1&iv_load_policy=3`;
 
-function Player() {
+function Player({ id }: { id?: string }) {
   return (
     <div className="screen">
-      <iframe src={embed} title="Live service" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
+      <iframe src={embed(id)} title="Live service" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
     </div>
   );
 }
@@ -23,16 +26,28 @@ function when(ms: number) {
 }
 
 export default function LiveView() {
-  const { state, now } = useLiveState(1000);
+  const { state, now } = useLive(1000);
 
-  if (state === null) return <div className="screen"><div className="count-card"><p className="muted">Checking the schedule…</p></div></div>;
+  if (state === null) return <div className="count-wrap"><div className="count-card"><p className="muted">Checking the schedule…</p></div></div>;
 
   if (state.kind === "live") {
     return (
       <>
-        <p className="live-now"><span className="livebadge big"><i />LIVE NOW</span> {state.current.title}</p>
-        <Player />
+        <p className="live-now"><span className="livebadge big"><i />LIVE NOW</span> {state.title}</p>
+        <Player id={state.videoId} />
       </>
+    );
+  }
+
+  if (state.kind === "waiting") {
+    return (
+      <div className="count-wrap">
+        <div className="count-card">
+          <p className="eyebrow">Starting soon</p>
+          <h2>{state.title}</h2>
+          <p className="muted">We will be live in a moment. This page will start the video by itself.</p>
+        </div>
+      </div>
     );
   }
 
@@ -48,14 +63,14 @@ export default function LiveView() {
     );
   }
 
-  const left = parts(state.next.start - now);
-  const w = when(state.next.start);
+  const left = parts(state.start - now);
+  const w = when(state.start);
   const units: [number, string][] = [[left.d, "Days"], [left.h, "Hours"], [left.m, "Minutes"], [left.s, "Seconds"]];
   return (
     <div className="count-wrap">
       <div className="count-card">
         <p className="eyebrow">Next live service</p>
-        <h2>{state.next.title}</h2>
+        <h2>{state.title}</h2>
         <div className="count" role="timer" aria-label={`${left.d} days ${left.h} hours ${left.m} minutes ${left.s} seconds`}>
           {units.map(([n, l]) => (
             <div key={l} className="unit"><b key={n} className="num">{String(n).padStart(2, "0")}</b><span>{l}</span></div>
