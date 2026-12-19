@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Icon from "@/components/Icon";
 import VerseOfDay from "@/components/VerseOfDay";
+import WallClock from "@/components/WallClock";
 import { base, site } from "@/data/site";
 
 export default function Home() {
@@ -27,6 +28,7 @@ export default function Home() {
         <Link href="/live" className="tile"><i className="ico"><Icon name="live" /></i><b>Join live</b><span className="sum">Worship with us online.</span></Link>
         <Link href="/bible" className="tile"><i className="ico"><Icon name="book" /></i><b>Bible</b><span className="sum">Read the Word online.</span></Link>
         <Link href="/give" className="tile"><i className="ico"><Icon name="gift" /></i><b>Give</b><span className="sum">Support the ministry.</span></Link>
+        <WallClock />
       </section>
     </>
   );
