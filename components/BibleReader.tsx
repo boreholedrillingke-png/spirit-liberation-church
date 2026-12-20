@@ -13,16 +13,17 @@ function store(k: string, v?: string): string | null {
 }
 const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-function chapterHtml(name: string, from: number, to: number, book: string[][], hl: number | null) {
+function chapterHtml(name: string, from: number, to: number, book: string[][], hl: number | null, real: boolean) {
   let out = `<h2 class="bk">${esc(name)}</h2>`;
   for (let cc = from; cc <= to; cc++) {
     const verses = book[cc - 1];
     const body = verses.map((t, i) => {
       const id = cc === from ? `v${i + 1}` : `c${cc}v${i + 1}`;
       const on = cc === from && hl === i + 1;
-      return t ? `<span id="${id}" class="${on ? "vs on" : "vs"}">${i === 0 ? `<span class="dc">${cc}</span>` : `<sup class="vn">${i + 1}</sup>`}${esc(t)} </span>` : "";
+      const big = i === 0 && (!real || cc === 1);
+      return t ? `<span id="${id}" class="${on ? "vs on" : "vs"}">${big ? `<span class="dc">${cc}</span>` : `<sup class="vn">${i + 1}</sup>`}${esc(t)} </span>` : "";
     }).join("");
-    out += `<p class="txt">${body}</p>`;
+    out += `${real ? `<p class="chno">Chapter ${cc}</p>` : ""}<p class="txt">${body}</p>`;
   }
   return out;
 }
@@ -106,11 +107,12 @@ export default function BibleReader() {
     const host = stage.current;
     if (!host || !box || !chapter || box.w < 200 || box.h < 200) return;
     const isTwo = box.w >= 760;
-    const pageH = box.h;
-    const pageW = isTwo ? Math.min(Math.floor(box.w / 2) - 1, Math.floor(pageH * 0.84)) : box.w;
-    const padX = isTwo ? 22 : 14, padT = 28, padB = 22;
+    const pageH = box.w >= 760 ? box.h : box.h - 46;
+    const real = !isTwo;
+    const pageW = isTwo ? Math.min(Math.floor(box.w / 2) - 1, Math.floor(pageH * 0.84)) : box.w - 50;
+    const padX = isTwo ? 22 : 13, padT = isTwo ? 28 : 16, padB = isTwo ? 22 : 14;
     const cw = pageW - padX * 2, ch = pageH - padT - padB;
-    const cpp = isTwo ? 2 : 1;
+    const cpp = 2;
     let last = c, chars = 0;
     while (last <= (data?.length ?? 0)) {
       chars += (data![last - 1] || []).join("").length;
@@ -118,14 +120,15 @@ export default function BibleReader() {
       last++;
     }
     lastCh.current = last;
-    const html = chapterHtml(books[b][0], c, last, data!, hl);
-    const gap = isTwo ? 16 : 0, colW = isTwo ? Math.floor((cw - gap) / 2) : cw, stride = colW + gap;
-    const flowStyle = `width:${cw}px;height:${ch}px;column-width:${colW}px;column-gap:${gap}px;column-rule:${isTwo ? "1px solid #b8995a66" : "none"};column-count:auto;font-size:${size}px`;
+    const html = chapterHtml(books[b][0], c, last, data!, hl, real);
+    const fc = real ? "flow real" : "flow";
+    const gap = (isTwo ? 16 : 13) + ((cw - (isTwo ? 16 : 13)) % 2), colW = Math.floor((cw - gap) / 2), stride = colW + gap;
+    const flowStyle = `width:${cw}px;height:${ch}px;column-width:${colW}px;column-gap:${gap}px;column-rule:${isTwo ? "1px solid #b8995a66" : "1px solid #111"};column-count:auto;font-size:${size}px`;
 
     // measure how many pages the chapter needs
     const m = document.createElement("div");
     m.className = "bk-measure";
-    m.innerHTML = `<div class="flow" style="${flowStyle}">${html}</div>`;
+    m.innerHTML = `<div class="${fc}" style="${flowStyle}">${html}</div>`;
     host.appendChild(m);
     const mf = m.firstElementChild as HTMLElement;
     const cols = Math.max(1, Math.round((mf.scrollWidth + gap) / stride));
@@ -144,7 +147,7 @@ export default function BibleReader() {
       pg.className = `pg ${isTwo ? (k % 2 ? "r" : "l") : "o"}`;
       pg.dataset.density = "soft";
       pg.innerHTML = k < n
-        ? `<div class="pg-in" style="padding:${padT}px ${padX}px ${padB}px"><span class="rh">${esc(books[b][0])} ${c}</span><div class="pg-clip" style="width:${cw}px;height:${ch}px"><div class="flow" style="${flowStyle};transform:translateX(${-k * cpp * stride}px)">${html}</div></div><span class="pn">${k + 1}</span></div>`
+        ? `<div class="pg-in" style="padding:${padT}px ${padX}px ${padB}px"><span class="rh">${esc(books[b][0])} ${c}</span><div class="pg-clip" style="width:${cw}px;height:${ch}px"><div class="${fc}" style="${flowStyle};transform:translateX(${-k * cpp * stride}px)">${html}</div></div><span class="pn">${k + 1}</span></div>`
         : `<div class="pg-in"></div>`;
       pages.push(pg);
     }
