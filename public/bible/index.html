@@ -294,6 +294,17 @@
     .search-trigger,.edge-nav,.current-ref { transition:none !important; }
   }
 
+
+  /* jointed paper leaf for the natural page turn */
+  .bend-leaf{position:absolute;z-index:14;transform-style:preserve-3d;pointer-events:none;transform-origin:0 50%}
+  .bend-seg{position:absolute;top:0;transform-origin:0 50%;transform-style:preserve-3d;pointer-events:none}
+  .bend-face{position:absolute;left:0;top:0;height:100%;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#e9e2d7}
+  .bend-face.back{transform:rotateY(180deg);background:#e7dfd2}
+  .bend-photo{position:absolute;display:block;max-width:none;pointer-events:none;user-select:none}
+  .bend-shade{position:absolute;inset:0;background:#1b1109;opacity:0}
+  .bend-gloss{position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,250,236,.9),rgba(255,250,236,.2));opacity:0}
+  .bend-shadow{position:absolute;z-index:13;pointer-events:none;opacity:0;filter:blur(7px);transform:translateZ(0)}
+  .stage{touch-action:pan-y}
 </style>
 <meta name="application-version" content="final-offline-edition"><meta name="description" content="Offline King James Bible with full-text search, persistent passage highlighting, selectable scripture, responsive presentation and page navigation."></head>
 <body>
@@ -636,119 +647,124 @@ function applyPage(pageIndex, markedRef=null, searchTerm='') {
   updateEdgeState();
   hideSearch();
 }
-function createLeafFace(leaf,faceName,photoSrc,innerMarkup,stageRect,pageRect){
-  const face=document.createElement('div');
-  face.className=`curl-leaf-face ${faceName}`;
-  const img=document.createElement('img');
-  img.className='curl-leaf-photo';img.src=photoSrc;img.alt='';img.draggable=false;
+/* ---- Natural page turn: the leaf is a chain of narrow, jointed strips of paper.
+   Each strip bends a little relative to the one before it, so the sheet curls from its outer
+   edge toward the binding, with its own shading and a shadow on the page underneath. ---- */
+const photoUrl={orig:originalPhotoSrc,clean:cleanPhotoSrc};
+(async()=>{
+  for(const key of ['orig','clean']){
+    try{const blob=await (await fetch(key==='orig'?originalPhotoSrc:cleanPhotoSrc)).blob();photoUrl[key]=URL.createObjectURL(blob);}catch(e){}
+  }
+})();
+const SEGMENTS=26;
+const clamp01=v=>Math.max(0,Math.min(1,v));
+const smooth=t=>t*t*(3-2*t);
+function bendFace(cls,photoSrc,markup,offX,seg,pageRect,stageRect,round){
+  const f=document.createElement('div');f.className=`bend-face ${cls}`;
+  f.style.width=`${seg.w+.9}px`;
+  if(round)f.style.borderRadius='0 4.5% 4.5% 0 / 0 1.6% 1.6% 0';
+  const img=document.createElement('img');img.className='bend-photo';img.src=photoSrc;img.alt='';img.draggable=false;
   img.style.width=`${stageRect.width}px`;img.style.height=`${stageRect.height}px`;
-  img.style.left=`${-pageRect.left}px`;img.style.top=`${-pageRect.top}px`;
-  face.appendChild(img);
-  if(innerMarkup){
+  img.style.left=`${-pageRect.left+offX}px`;img.style.top=`${-pageRect.top}px`;
+  f.appendChild(img);
+  if(markup){
     const inner=document.createElement('div');inner.className='curl-leaf-inner';
-    inner.style.width=`${pageRect.width}px`;inner.style.height=`${pageRect.height}px`;
-    inner.innerHTML=innerMarkup.replace(/\sid="found-verse"/g,'');
-    face.appendChild(inner);
+    inner.style.width=`${pageRect.width}px`;inner.style.height=`${pageRect.height}px`;inner.style.left=`${offX}px`;
+    inner.innerHTML=markup.replace(/\sid="found-verse"/g,'');
+    f.appendChild(inner);
   }
-  leaf.appendChild(face);
-  return face;
+  const shade=document.createElement('div');shade.className='bend-shade';
+  const gloss=document.createElement('div');gloss.className='bend-gloss';
+  f.append(shade,gloss);
+  return {el:f,shade,gloss};
 }
-function makeCurvedTurn(fromIndex,toIndex,direction,fromMarkup,toMarkup){
-  const stage=document.getElementById('stage');
-  const sr=stage.getBoundingClientRect();
+function buildBendLeaf(frontIdx,backIdx,frontMarkup,backMarkup){
+  const stageEl=document.getElementById('stage');
+  const sr=stageEl.getBoundingClientRect();
   const pageRect={left:sr.width*.105,top:sr.height*.0655,width:sr.width*.748,height:sr.height*.871};
-  const leaf=document.createElement('div');leaf.className='curl-leaf';
-  leaf.style.left=`${pageRect.left}px`;leaf.style.top=`${pageRect.top}px`;
-  leaf.style.width=`${pageRect.width}px`;leaf.style.height=`${pageRect.height}px`;
-  leaf.style.transformOrigin=direction>0?'0% 50%':'100% 50%';
-  const frontPhoto=fromIndex===0?originalPhotoSrc:cleanPhotoSrc;
-  const backPhoto=toIndex===0?originalPhotoSrc:cleanPhotoSrc;
-  createLeafFace(leaf,'front',frontPhoto,fromMarkup,sr,pageRect);
-  createLeafFace(leaf,'back',backPhoto,toMarkup,sr,pageRect);
-  stage.appendChild(leaf);
-  return {leaf,pageRect,duration:1420,direction};
+  const W=pageRect.width,H=pageRect.height,w=W/SEGMENTS;
+  const frontPhoto=frontIdx===0?photoUrl.orig:photoUrl.clean;
+  const backPhoto=backIdx===0?photoUrl.orig:photoUrl.clean;
+  const shadow=document.createElement('div');shadow.className='bend-shadow';
+  shadow.style.cssText=`left:${pageRect.left}px;top:${pageRect.top}px;width:${W}px;height:${H}px`;
+  const leaf=document.createElement('div');leaf.className='bend-leaf';
+  leaf.style.cssText=`left:${pageRect.left}px;top:${pageRect.top}px;width:${W}px;height:${H}px`;
+  const segs=[];let parent=leaf;
+  for(let k=0;k<SEGMENTS;k++){
+    const el=document.createElement('div');el.className='bend-seg';
+    el.style.cssText=`left:${k===0?0:w}px;width:${w}px;height:${H}px`;
+    const round=k>=SEGMENTS-2;
+    const fr=bendFace('front',frontPhoto,frontMarkup,-k*w,{w},pageRect,sr,round);
+    const bk=bendFace('back',backPhoto,backMarkup,-(W-(k+1)*w),{w},pageRect,sr,false);
+    el.append(fr.el,bk.el);parent.appendChild(el);parent=el;
+    segs.push({el,fr,bk});
+  }
+  stageEl.append(shadow,leaf);
+  return {leaf,shadow,segs,W,H,w};
 }
-function easePageTurn(t){
-  // Lift, accelerate through the binding, and settle like a flexible paper leaf.
-  return t<.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;
+// p = 0 (page flat on the right) ... 1 (page lying over on the left)
+function poseLeaf(m,p){
+  const L=.3;                                 // how much the outer edge leads the part near the binding
+  let prev=0,maxX=0,x=0;
+  const rad=Math.PI/180;
+  m.segs.forEach((s,k)=>{
+    const u=(k+.5)/SEGMENTS;
+    const q=clamp01((p-(1-u)*L)/(1-L));
+    const a=180*smooth(q);
+    const d=a-prev;prev=a;
+    s.el.style.transform=`rotateY(${(-d).toFixed(2)}deg)`;
+    const sin=Math.sin(a*rad);
+    const dark=(.46*sin*sin).toFixed(3);
+    const gl=Math.max(0,Math.min(.3,(d-2)*.03)).toFixed(3);
+    for(const f of [s.fr,s.bk]){f.shade.style.opacity=Math.min(.62,dark);f.gloss.style.opacity=gl;}
+    x+=m.w*Math.cos(a*rad);if(x>maxX)maxX=x;
+  });
+  const lift=Math.sin(Math.PI*p);
+  m.shadow.style.width=`${Math.max(0,maxX)}px`;
+  m.shadow.style.opacity=(.15+.85*Math.pow(lift,.8)).toFixed(3);
+  m.shadow.style.background=`linear-gradient(90deg,rgba(25,15,8,${(.1+.22*lift).toFixed(3)}) 0%,rgba(25,15,8,${(.2+.34*lift).toFixed(3)}) 78%,rgba(25,15,8,0) 100%)`;
 }
-function makeLeafClip(width,height,progress,direction){
-  const strength=Math.sin(Math.PI*progress);
-  const curl=strength*width*.105;
-  const bow=strength*height*.022;
-  const top=[],bottom=[],edge=[];
-  for(let i=0;i<=14;i++){
-    const u=i/14;
-    top.push(`${(u*width).toFixed(1)}px ${(bow*Math.sin(Math.PI*u)).toFixed(1)}px`);
-    const x=(u*width);
-    bottom.push(`${x.toFixed(1)}px ${(height-bow*Math.sin(Math.PI*u)).toFixed(1)}px`);
-  }
-  for(let i=0;i<=14;i++){
-    const v=i/14;
-    const x=direction>0 ? width-curl*Math.sin(Math.PI*v) : curl*Math.sin(Math.PI*v);
-    edge.push(`${x.toFixed(1)}px ${(v*height).toFixed(1)}px`);
-  }
-  if(direction>0){
-    const pts=[...top,...edge.slice(1),...bottom.slice(0,-1).reverse()];
-    return `polygon(${pts.join(',')})`;
-  }
-  const pts=[...top,...edge.slice(1).reverse(),...bottom.slice(0,-1).reverse()];
-  return `polygon(${pts.join(',')})`;
+function removeLeaf(m){m.leaf.remove();m.shadow.remove();}
+
+// Starts a turn. dir 1 = forward (this page lifts away to the left), dir -1 = back (the previous page comes back over).
+function beginTurn(dir,toIndex,markedRef,searchTerm){
+  const fromIndex=currentPageIndex;
+  const fromMarkup=fromIndex===0?'':printedPage.innerHTML;
+  applyPage(toIndex,markedRef,searchTerm);
+  const toMarkup=toIndex===0?'':printedPage.innerHTML;
+  if(dir<0)applyPage(fromIndex,markedRef,searchTerm);   // the current page stays underneath until the old one lands on it
+  const m=dir>0?buildBendLeaf(fromIndex,toIndex,fromMarkup,toMarkup):buildBendLeaf(toIndex,fromIndex,toMarkup,fromMarkup);
+  m.dir=dir;m.fromIndex=fromIndex;m.toIndex=toIndex;m.marked=markedRef;m.term=searchTerm;
+  isTurning=true;previousButton.disabled=true;nextButton.disabled=true;
+  return m;
 }
-function animateCurvedTurn(mesh,direction,done){
-  const start=performance.now();
-  const {leaf,pageRect,duration}=mesh;
-  let finished=false;
-  const finish=()=>{if(finished)return;finished=true;leaf.remove();done();};
-  function frame(now){
-    if(finished)return;
-    const raw=Math.min(1,(now-start)/duration);
-    const p=easePageTurn(raw);
-    const foldedProgress=Math.max(0,Math.min(1,p-.20*Math.sin(Math.PI*p)));
-    const signedAngle=(direction>0?-1:1)*180*foldedProgress;
-    const lift=Math.sin(Math.PI*p)*pageRect.width*.038;
-    const twist=(direction>0?1:-1)*Math.sin(Math.PI*p)*1.55;
-    const roll=(direction>0?1:-1)*Math.sin(Math.PI*p)*.58;
-    const compression=1-.035*Math.sin(Math.PI*p);
-    leaf.style.clipPath=makeLeafClip(pageRect.width,pageRect.height,p,direction);
-    leaf.style.transform=`translate3d(0px,${(-Math.sin(Math.PI*p)*pageRect.height*.0015).toFixed(2)}px,${lift.toFixed(2)}px) rotateY(${signedAngle.toFixed(2)}deg) rotateX(${twist.toFixed(2)}deg) rotateZ(${roll.toFixed(2)}deg) scaleX(${compression.toFixed(4)})`;
-    leaf.style.filter=`drop-shadow(${(direction>0?1:-1)*(3+lift*.08).toFixed(2)}px 8px ${(7+lift*.1).toFixed(2)}px rgba(34,23,14,${(.16+.18*Math.sin(Math.PI*p)).toFixed(3)}))`;
-    leaf.style.setProperty('--fold-strength',String(Math.sin(Math.PI*p)));
-    leaf.style.setProperty('--fold-progress',String(p));
-    leaf.style.setProperty('--fold-direction',String(direction));
-    // Animate the fold highlight through CSS custom properties on the continuous page leaf.
-    leaf.style.setProperty('--fold-light',String(Math.min(.85,.12+.7*Math.sin(Math.PI*p))));
-    leaf.style.setProperty('--fold-x',`${(direction>0?100*(1-p):100*p).toFixed(2)}%`);
-    leaf.style.setProperty('border-radius',direction>0?`0 ${1.1+5*Math.sin(Math.PI*p)}% ${1.4+4*Math.sin(Math.PI*p)}% 0 / 0 1% 1% 0`:`${1.1+5*Math.sin(Math.PI*p)}% 0 0 ${1.4+4*Math.sin(Math.PI*p)}% / 1% 0 0 1%`);
-    if(raw<1)requestAnimationFrame(frame);else finish();
-  }
-  // The moving light and binding shadow stay attached to the same continuous sheet.
-  requestAnimationFrame(frame);
-  return finish;
+// logical progress (0 = nothing turned, 1 = turn finished) to leaf pose
+function showTurn(m,t){poseLeaf(m,m.dir>0?t:1-t);}
+function endTurn(m,completed){
+  removeLeaf(m);
+  if(completed){ if(m.dir<0)applyPage(m.toIndex,m.marked,m.term); }
+  else if(m.dir>0){ applyPage(m.fromIndex,m.marked,m.term); }
+  isTurning=false;updateEdgeState();
+}
+function runTurn(m,from,to,ms,done){
+  const t0=performance.now();
+  const f=now=>{
+    const r=clamp01((now-t0)/ms);
+    const e=r<.5?4*r*r*r:1-Math.pow(-2*r+2,3)/2;    // slow lift, quick through the middle, soft landing
+    showTurn(m,from+(to-from)*e);
+    if(r<1)requestAnimationFrame(f);else done();
+  };
+  requestAnimationFrame(f);
 }
 function turnToPage(pageIndex,markedRef=undefined,searchTerm=undefined){
   if(isTurning||pageIndex<0||pageIndex>=pages.length)return;
-  if(markedRef!==undefined){
-    activeMarkedRef=markedRef;
-    activeSearchTerm=searchTerm || '';
-  }else{
-    markedRef=activeMarkedRef;
-    searchTerm=activeSearchTerm;
-  }
-  if(pageIndex===currentPageIndex){
-    applyPage(pageIndex,markedRef,searchTerm);
-    return;
-  }
-  const fromIndex=currentPageIndex;
-  const direction=pageIndex>fromIndex?1:-1;
-  const fromMarkup=fromIndex===0?'':printedPage.innerHTML;
-  isTurning=true;
-  applyPage(pageIndex,markedRef,searchTerm);
-  const toMarkup=pageIndex===0?'':printedPage.innerHTML;
-  const mesh=makeCurvedTurn(fromIndex,pageIndex,direction,fromMarkup,toMarkup);
-  previousButton.disabled=true;nextButton.disabled=true;
-  const finish=()=>{isTurning=false;updateEdgeState();};
-  animateCurvedTurn(mesh,direction,finish);
+  if(markedRef!==undefined){activeMarkedRef=markedRef;activeSearchTerm=searchTerm||'';}
+  else{markedRef=activeMarkedRef;searchTerm=activeSearchTerm;}
+  if(pageIndex===currentPageIndex){applyPage(pageIndex,markedRef,searchTerm);return;}
+  const dir=pageIndex>currentPageIndex?1:-1;
+  const m=beginTurn(dir,pageIndex,markedRef,searchTerm);
+  showTurn(m,0);
+  runTurn(m,0,1,1250,()=>endTurn(m,true));
 }
 function movePage(direction){turnToPage(currentPageIndex+direction);}
 function updateSearchStatus() {
@@ -987,16 +1003,45 @@ for(const eventName of ['pointerdown','mousedown','touchstart']){
 copySelectionButton.addEventListener('click',copySelectedText);
 document.getElementById('copy-fallback-close').addEventListener('click',()=>copyFallback.classList.remove('open'));
 const stage=document.getElementById('stage');
+// Finger-follow: the page moves with your finger, and settles forward or back when you let go.
+let drag=null;
+const dragBlocked='.search-panel,.copy-fallback,.search-trigger,.edge-nav,.copy-selection';
 stage.addEventListener('pointerdown',event=>{
-  if(event.pointerType==='touch') touchStartX=event.clientX;
+  if(event.pointerType==='mouse'||isTurning||event.target.closest(dragBlocked))return;
+  drag={id:event.pointerId,x0:event.clientX,y0:event.clientY,lastX:event.clientX,lastT:performance.now(),v:0,active:false,m:null,t:0};
 });
-stage.addEventListener('pointerup',event=>{
-  if(event.pointerType!=='touch' || touchStartX===null) return;
-  const delta=event.clientX-touchStartX; touchStartX=null;
-  const blocked=event.target.closest('.search-panel,.copy-fallback,.search-trigger,.edge-nav');
-  if(Math.abs(delta)>65 && !window.getSelection()?.toString() && !blocked) movePage(delta<0?1:-1);
+stage.addEventListener('pointermove',event=>{
+  if(!drag||event.pointerId!==drag.id)return;
+  const dx=event.clientX-drag.x0,dy=event.clientY-drag.y0;
+  if(!drag.active){
+    if(window.getSelection()?.toString()){drag=null;return;}
+    if(Math.abs(dy)>16&&Math.abs(dy)>Math.abs(dx)){drag=null;return;}
+    if(Math.abs(dx)<10)return;
+    const dir=dx<0?1:-1,target=currentPageIndex+dir;
+    if(target<0||target>=pages.length){drag=null;return;}
+    drag.dir=dir;drag.m=beginTurn(dir,target,activeMarkedRef,activeSearchTerm);drag.active=true;
+    try{stage.setPointerCapture(event.pointerId);}catch(e){}
+  }
+  const reach=stage.getBoundingClientRect().width*.62;
+  drag.t=clamp01(Math.abs(dx)/reach);
+  if((dx<0)!==(drag.dir>0))drag.t=0;
+  const now=performance.now();
+  if(now>drag.lastT){drag.v=.7*drag.v+.3*(event.clientX-drag.lastX)/(now-drag.lastT);drag.lastX=event.clientX;drag.lastT=now;}
+  showTurn(drag.m,drag.t);
 });
-stage.addEventListener('pointercancel',()=>{touchStartX=null;});
+function finishDrag(event){
+  if(!drag||event.pointerId!==drag.id)return;
+  const d=drag;drag=null;
+  if(!d.active)return;
+  const forward=d.dir>0;
+  const flick=forward?-d.v:d.v;                       // px per ms in the turning direction
+  const complete=d.t>.42||flick>.45;
+  const target=complete?1:0;
+  runTurn(d.m,d.t,target,Math.max(260,Math.abs(target-d.t)*1100),()=>endTurn(d.m,complete));
+}
+stage.addEventListener('pointerup',finishDrag);
+stage.addEventListener('pointercancel',finishDrag);
+
 
 let fitResizeFrame=0;
 function schedulePageRefit(){
