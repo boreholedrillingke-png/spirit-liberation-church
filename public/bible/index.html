@@ -305,6 +305,14 @@
   .bend-gloss{position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,250,236,.9),rgba(255,250,236,.2));opacity:0}
   .bend-shadow{position:absolute;z-index:13;pointer-events:none;opacity:0;filter:blur(7px);transform:translateZ(0)}
   .stage{touch-action:pan-y}
+
+  /* pages in the middle of a book: small running head, text starts near the top like a printed Bible */
+  .book-heading.cont,.chapter-heading.cont{display:none}
+  .page-column.left.cont,.page-column.right.cont{top:9.2%}
+  .column-rule.cont{top:9.6%}
+  .running-head{display:none;position:absolute;z-index:1;top:3.4%;left:0;right:0;text-align:center;
+    font:400 1.5cqw/1 'Times New Roman',Times,serif;letter-spacing:.22em;text-transform:uppercase;color:rgba(36,28,20,.62);pointer-events:none}
+  .running-head.cont{display:block}
 </style>
 <meta name="application-version" content="final-offline-edition"><meta name="description" content="Offline King James Bible with full-text search, persistent passage highlighting, selectable scripture, responsive presentation and page navigation."></head>
 <body>
@@ -321,7 +329,8 @@
   <section class="printed-page" id="printed-page" aria-label="Scripture printed on the visible Bible page">
     <h1 class="book-heading" id="book-heading">GENESIS</h1>
     <h2 class="chapter-heading" id="chapter-heading">CHAPTER 1</h2>
-    <div class="column-rule"></div>
+    <div class="column-rule" id="column-rule"></div>
+    <div class="running-head" id="running-head"></div>
     <div class="page-column left" id="left-column"></div>
     <div class="page-column right" id="right-column"></div>
   </section>
@@ -361,6 +370,8 @@ const leftColumn = document.getElementById('left-column');
 const rightColumn = document.getElementById('right-column');
 const bookHeading = document.getElementById('book-heading');
 const chapterHeading = document.getElementById('chapter-heading');
+const columnRuleEl = document.getElementById('column-rule');
+const runningHead = document.getElementById('running-head');
 const currentRefLabel = document.getElementById('current-ref');
 const previousButton = document.getElementById('previous');
 const nextButton = document.getElementById('next');
@@ -485,12 +496,59 @@ function buildSearchIndex() {
     });
   });
 }
-function estimateLines(text, widthChars=39) {
-  return Math.max(1, Math.ceil((String(text).replace(/[\[\]{}]/g,'').length + 4) / widthChars));
+/* Pages are filled by measuring the real text (word widths in the page's own font), so every
+   column runs right down to the bottom. A verse may carry over from one column or page to the next,
+   as in a printed Bible. Only the last page of a book may end short. */
+const paginateCtx=document.createElement('canvas').getContext('2d');
+paginateCtx.font="100px 'Times New Roman',Times,serif";
+const wordWidth=new Map();
+function tw(word){let w=wordWidth.get(word);if(w===undefined){w=paginateCtx.measureText(word).width/100;wordWidth.set(word,w);}return w;}
+const SPACE_EM=tw(' ');
+function plainWord(t){return t.replace(/[\[\]{}]/g,'');}
+function numberWidthEm(n){
+  paginateCtx.font="bold 100px 'Times New Roman',Times,serif";
+  const w=paginateCtx.measureText(String(n)).width/100*.86;
+  paginateCtx.font="100px 'Times New Roman',Times,serif";
+  return Math.max(1.13*.86,w)+.2*.86;
+}
+// index (exclusive) where each line ends
+function wrapLines(tokens,widthEm,prefixEm){
+  const ends=[];let x=prefixEm,lineStart=true;
+  for(let i=0;i<tokens.length;i++){
+    const w=tw(plainWord(tokens[i]));
+    if(lineStart){x+=w;lineStart=false;if(x>widthEm&&i>0&&false){}continue;}
+    if(x+SPACE_EM+w>widthEm){ends.push(i);x=w;}else x+=SPACE_EM+w;
+  }
+  ends.push(tokens.length);
+  return ends;
+}
+function splitVerseText(tokens,cut){
+  const a=tokens.slice(0,cut),b=tokens.slice(cut);
+  const open=(a.join(' ').match(/\[/g)||[]).length-(a.join(' ').match(/\]/g)||[]).length;
+  if(open>0&&b.length){a[a.length-1]+=']';b[0]='['+b[0];}
+  return [a.join(' '),b.join(' ')];
+}
+// Browsers round very small line heights, so the real size of a line is measured on this device.
+const lineModel={line:1.055,extra:0,at:0};
+function measureLineModel(){
+  const st=document.getElementById('stage');const sw=st.clientWidth;
+  if(!sw)return false;
+  const fs=sw*.0188;
+  const probe=document.createElement('div');probe.className='page-column left';
+  probe.style.cssText=`visibility:hidden;left:0;top:0;bottom:auto;height:auto;overflow:visible;width:${sw*.748*.444}px;font-size:${fs}px`;
+  probe.innerHTML='<p class="page-verse"><span class="verse-number">1</span>aaa</p><p class="page-verse"><span class="verse-number">2</span>aaa<br>aaa<br>aaa<br>aaa<br>aaa</p>';
+  st.appendChild(probe);
+  const h1=probe.children[0].getBoundingClientRect().height,h5=probe.children[1].getBoundingClientRect().height;
+  probe.remove();
+  const line=(h5-h1)/4/fs, extra=Math.max(0,h1/fs-line);
+  const changed=Math.abs(line-lineModel.line)>.002||Math.abs(extra-lineModel.extra)>.002||!lineModel.at;
+  lineModel.line=line;lineModel.extra=extra;lineModel.at=sw;
+  return changed;
 }
 function buildPageSequence() {
+  measureLineModel();
   pages = [];
-  const firstPage = {bookIndex:0,left:[],right:[],kind:'photographed-opening'};
+  const firstPage = {bookIndex:0,left:[],right:[],kind:'photographed-opening',cont:false};
   const firstLeft = new Set(Array.from({length:12},(_,i)=>`Genesis 1:${i+1}`));
   const firstRight = new Set([
     ...Array.from({length:7},(_,i)=>`Genesis 1:${i+13}`),
@@ -503,42 +561,64 @@ function buildPageSequence() {
   }
   pages.push(firstPage);
 
-  // The supplied photograph jumps from Genesis 1:19 to Genesis 2:1 and therefore
-  // does not print Genesis 1:20-31. Keep the opening photograph unchanged and add
-  // those twelve missing KJV verses on the next digital page so none are omitted.
+  // The supplied photograph jumps from Genesis 1:19 to Genesis 2:1, so Genesis 1:20-31 and 2:6-8
+  // are placed at the start of the next page, and the text then simply carries on.
   const omittedGenesisOne = allVerses.filter(v=>v.bookIndex===0 && v.chapter===1 && v.verse>=20);
   if (omittedGenesisOne.length !== 12) throw new Error('Genesis 1:20-31 could not be reconstructed.');
   const genesisTwoContinuation = allVerses.filter(v=>v.ref==='Genesis 2:6' || v.ref==='Genesis 2:7' || v.ref==='Genesis 2:8');
   if (genesisTwoContinuation.length !== 3) throw new Error('Genesis 2:6-8 could not be reconstructed.');
-  pages.push({
-    bookIndex:0,
-    left:omittedGenesisOne.slice(0,7),
-    right:[...omittedGenesisOne.slice(7),...genesisTwoContinuation],
-    kind:'opening-continuation'
-  });
+  const startIdx = allVerses.findIndex(v=>v.ref === 'Genesis 2:9');
+  if (startIdx < 0) throw new Error('Could not find the first verse after the photographed opening page.');
+  const queue=[...omittedGenesisOne,...genesisTwoContinuation,...allVerses.slice(startIdx)];
 
-  // Continue after Genesis 2:8. Genesis 2:1-5 is already visible on the photographed opening.
-  let index = allVerses.findIndex(v=>v.ref === 'Genesis 2:9');
-  if (index < 0) throw new Error('Could not find the first verse after the photographed opening page.');
-  while (index < allVerses.length) {
-    const bookIndex = allVerses[index].bookIndex;
-    const page = {bookIndex,left:[],right:[],kind:'scripture'};
-    for (const columnName of ['left','right']) {
-      const column = page[columnName];
-      let lineCount = 0;
-      while (index < allVerses.length) {
-        const item = allVerses[index];
-        // A new Bible book always begins on a fresh page.
-        if (item.bookIndex !== bookIndex) break;
-        const cost = estimateLines(item.original) + (item.verse === 1 ? 2 : 0);
-        if (column.length && lineCount + cost > 45) break;
-        column.push(item);
-        lineCount += cost;
-        index++;
+  // Column sizes in "em" of the page font (see the .page-column rules): width, and height with a small safety margin.
+  const WIDTH=[17.66,16.39];
+  const LINE=lineModel.line, ROW_EXTRA=lineModel.extra, VERSE_GAP=.17, BREAK_H=1.15*1.04, BREAK_TOP=.4*1.15, BREAK_BOTTOM=.26*1.15;
+  const CAP_START=[48.63-.6,49.56-.6], CAP_CONT=[54.57-.6,54.57-.6];
+  let qi=0,carry=null;
+  while (qi<queue.length||carry) {
+    const first=carry||queue[qi];
+    const bookIndex=first.bookIndex;
+    const isBookStart=!carry&&bookIndex!==0&&first.chapter===1&&first.verse===1;
+    const page={bookIndex,left:[],right:[],kind:'scripture',cont:!isBookStart};
+    const caps=isBookStart?CAP_START:CAP_CONT;
+    for (let ci=0;ci<2;ci++) {
+      const col=ci?page.right:page.left;
+      let y=0,prevMB=0;
+      for(;;){
+        let item=carry;
+        if(!item){ if(qi>=queue.length||queue[qi].bookIndex!==bookIndex)break; item=queue[qi]; }
+        const needBreak=!item.cont&&item.verse===1&&!(ci===0&&col.length===0&&!page.cont);
+        let y0=y,mb0=prevMB;
+        if(needBreak){ y0+=Math.max(mb0,BREAK_TOP)+BREAK_H; mb0=BREAK_BOTTOM; }
+        const tokens=String(item.original).split(/\s+/).filter(Boolean);
+        const prefix=item.cont?0:numberWidthEm(item.verse);
+        const ends=wrapLines(tokens,WIDTH[ci],prefix);
+        const start=y0+Math.max(mb0,0);
+        const fits=start+ends.length*LINE+ROW_EXTRA<=caps[ci];
+        if(fits){
+          col.push(item);
+          y=start+ends.length*LINE+ROW_EXTRA; prevMB=VERSE_GAP;
+          if(carry)carry=null;else qi++;
+          continue;
+        }
+        const room=Math.floor((caps[ci]-start-ROW_EXTRA)/LINE+1e-9);
+        if(room>=1&&ends.length-room>=1){
+          const [head,tail]=splitVerseText(tokens,ends[room-1]);
+          col.push({...item,original:head});
+          carry={...item,original:tail,cont:true};
+          if(!item.cont&&!carry.fromQueue){}
+          if(!item.cont)qi++; // the original verse leaves the queue; its remainder is carried
+          y=caps[ci];break;
+        }
+        if(col.length===0){ // nothing fits at all: place it anyway rather than stall
+          col.push(item); if(carry)carry=null;else qi++;
+          y=caps[ci];prevMB=0;break;
+        }
+        break;
       }
-      if (index >= allVerses.length || allVerses[index].bookIndex !== bookIndex) break;
     }
-    if (!page.left.length && !page.right.length) throw new Error('Page layout could not advance.');
+    if(!page.left.length&&!page.right.length)throw new Error('Page layout could not advance.');
     pages.push(page);
   }
 
@@ -547,6 +627,7 @@ function buildPageSequence() {
   const seen = new Set();
   pages.forEach((page,pageIndex)=>{
     [...page.left,...page.right].forEach(item=>{
+      if (item.cont) return;
       if (seen.has(item.ref)) throw new Error(`Duplicate verse in page navigation: ${item.ref}`);
       seen.add(item.ref);
       verseToPage.set(item.ref,pageIndex);
@@ -570,14 +651,14 @@ function formatPageRange(page) {
   }
   return `${prefix} ${first.chapter}:${first.verse}–${last.chapter}:${last.verse}`;
 }
-function renderColumn(target, entries, markedRef, isLeft, searchTerm='') {
+function renderColumn(target, entries, markedRef, isLeft, searchTerm='', cont=false) {
   let markup = '';
   entries.forEach((item,index) => {
-    if (item.verse === 1 && !(isLeft && index === 0)) {
+    if (!item.cont && item.verse === 1 && !(isLeft && index === 0 && !cont)) {
       markup += `<div class="chapter-break">CHAPTER ${item.chapter}</div>`;
     }
     const marked = isMarkedRef(markedRef,item.ref);
-    markup += `<p class="page-verse${marked ? ' found' : ''}"${marked ? ' data-ref="'+item.ref+'" id="found-verse"' : ' data-ref="'+item.ref+'"'}><span class="verse-number" title="Click the verse number to select the whole verse">${item.verse}</span>${formatVerse(item.original,searchTerm)}</p>`;
+    markup += `<p class="page-verse${marked ? ' found' : ''}"${marked ? ' data-ref="'+item.ref+'" id="found-verse"' : ' data-ref="'+item.ref+'"'}>${item.cont ? '' : `<span class="verse-number" title="Click the verse number to select the whole verse">${item.verse}</span>`}${formatVerse(item.original,searchTerm)}</p>`;
   });
   target.innerHTML = markup;
 }
@@ -637,8 +718,12 @@ function applyPage(pageIndex, markedRef=null, searchTerm='') {
     openingSelectLayer.hidden = true;
     bookHeading.textContent = books[page.bookIndex].name.toUpperCase();
     chapterHeading.textContent = `CHAPTER ${firstEntry.chapter}`;
-    renderColumn(leftColumn,page.left,markedRef,true,searchTerm);
-    renderColumn(rightColumn,page.right,markedRef,false,searchTerm);
+    const cont=!!page.cont;
+    for(const el of [bookHeading,chapterHeading,columnRuleEl,leftColumn,rightColumn,runningHead])el.classList.toggle('cont',cont);
+    const lastEntry=(page.right[page.right.length-1]||page.left[page.left.length-1]);
+    runningHead.textContent=books[page.bookIndex].name+' '+(lastEntry.chapter!==firstEntry.chapter?`${firstEntry.chapter}\u2013${lastEntry.chapter}`:firstEntry.chapter);
+    renderColumn(leftColumn,page.left,markedRef,true,searchTerm,cont);
+    renderColumn(rightColumn,page.right,markedRef,false,searchTerm,cont);
     printedPage.classList.add('visible');
     fitTextToPage();
     const targetRef=Array.isArray(markedRef)?markedRef[0]:markedRef;
@@ -1048,7 +1133,14 @@ function schedulePageRefit(){
   if(fitResizeFrame) cancelAnimationFrame(fitResizeFrame);
   fitResizeFrame=requestAnimationFrame(()=>{
     fitResizeFrame=0;
-    if(!isTurning && currentPageIndex>0) fitTextToPage();
+    if(isTurning)return;
+    const keep=pages[currentPageIndex]&&[...pages[currentPageIndex].left,...pages[currentPageIndex].right].find(i=>!i.cont);
+    const oldSw=lineModel.at;
+    if(document.getElementById('stage').clientWidth!==oldSw && measureLineModel()){
+      buildPageSequence();
+      const target=currentPageIndex===0?0:(keep?verseToPage.get(keep.ref):0);
+      applyPage(target===undefined?0:target,activeMarkedRef,activeSearchTerm);
+    } else if(currentPageIndex>0) fitTextToPage();
   });
 }
 window.addEventListener('resize',schedulePageRefit,{passive:true});
