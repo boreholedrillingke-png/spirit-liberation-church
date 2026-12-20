@@ -399,3 +399,26 @@ dialog.bible-pop{width:min(94vw,560px);overflow-y:auto;overscroll-behavior:conta
 .folio span{display:none}
 .ribbon{bottom:-44px}
 .bk-pf::before,.bk-pf::after{bottom:-30px}
+
+/* a real Bible fills the whole screen: thin cover, tiny dense print, paper-edge stacks */
+body.bible-full .ftr{display:none}
+body.bible-full main{max-width:none;padding:4px 5px 5px}
+.bible{gap:4px}
+.bar{gap:5px}.bar-b,.seg{height:32px}.bar-b{font-size:14px}.bar-b.main{font-size:15px}
+.cover{margin:0;padding:7px 8px 9px;border-radius:6px;transform:none;background:linear-gradient(180deg,#2a2018,#17110c);
+ box-shadow:0 10px 24px -6px #000c,inset 0 1px 0 #ffffff1f}
+.cover::before,.cover::after{display:none}
+.bk-pf::before,.bk-pf::after{display:none}
+.bk-pf{box-shadow:-1px 0 0 #eed3ca,-2px 0 0 #b8695a,-3px 0 0 #f3dfd7,-4px 0 0 #a95a4c,1px 0 0 #eed3ca,2px 0 0 #b8695a,3px 0 0 #f3dfd7,4px 0 0 #a95a4c,0 1px 0 #e9dcb8,0 2px 0 #a98e5a,0 3px 0 #efe3c3}
+.pg .flow,.bk-measure .flow{line-height:1.36;color:#17110c}
+.pg.l,.pg.r,.pg.o{background-color:#fbf7ea}
+.rh{position:absolute;top:9px;left:0;right:0;text-align:center;font:600 9px Cinzel,Georgia,serif;letter-spacing:.16em;text-transform:uppercase;color:#6b5a3a}
+.bk{font-size:1.25em;letter-spacing:.14em}
+.chno{display:none}
+.dc{font-size:2.5em}
+.pn{font-size:10px;bottom:4px}
+.folio{left:8px;right:8px;bottom:8px;pointer-events:none}
+.fbtn{pointer-events:auto;width:30px;height:24px;font-size:17px;background:#1a110a99;border-color:#f2bb3d55}
+.ribbon{right:14%;left:auto;margin:0;bottom:6px;height:34px}
+.ribbon i{left:0;width:11px;height:24px}
+.ribbon.set i{height:30px}.ribbon.here i{height:34px}

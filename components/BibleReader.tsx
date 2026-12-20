@@ -13,9 +13,18 @@ function store(k: string, v?: string): string | null {
 }
 const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-function chapterHtml(name: string, c: number, verses: string[], hl: number | null) {
-  const body = verses.map((t, i) => t ? `<span id="v${i + 1}" class="${hl === i + 1 ? "vs on" : "vs"}">${i === 0 ? `<span class="dc">${c}</span>` : `<sup class="vn">${i + 1}</sup>`}${esc(t)} </span>` : "").join("");
-  return `<h2 class="bk">${esc(name)}</h2><p class="chno">Chapter ${c}</p><p class="txt">${body}</p>`;
+function chapterHtml(name: string, from: number, to: number, book: string[][], hl: number | null) {
+  let out = `<h2 class="bk">${esc(name)}</h2>`;
+  for (let cc = from; cc <= to; cc++) {
+    const verses = book[cc - 1];
+    const body = verses.map((t, i) => {
+      const id = cc === from ? `v${i + 1}` : `c${cc}v${i + 1}`;
+      const on = cc === from && hl === i + 1;
+      return t ? `<span id="${id}" class="${on ? "vs on" : "vs"}">${i === 0 ? `<span class="dc">${cc}</span>` : `<sup class="vn">${i + 1}</sup>`}${esc(t)} </span>` : "";
+    }).join("");
+    out += `<p class="txt">${body}</p>`;
+  }
+  return out;
 }
 
 export default function BibleReader() {
@@ -23,9 +32,10 @@ export default function BibleReader() {
   const [b, setB] = useState(42); // John
   const [c, setC] = useState(1);
   const [hl, setHl] = useState<number | null>(null);
-  const [size, setSize] = useState(13);
+  const [size, setSize] = useState(12);
   const [data, setData] = useState<string[][] | null>(null);
   const [failed, setFailed] = useState(false);
+  const lastCh = useRef(1);
   const [cur, setCur] = useState(0);
   const [total, setTotal] = useState(1);
   const [two, setTwo] = useState(false);
@@ -72,6 +82,11 @@ export default function BibleReader() {
 
   useEffect(() => { store("slc-pos", `${b}:${c}`); }, [b, c]);
 
+  useEffect(() => {
+    document.body.classList.add("bible-full");
+    return () => document.body.classList.remove("bible-full");
+  }, []);
+
   // size of the area the book may use
   useEffect(() => {
     const el = stage.current;
@@ -92,12 +107,20 @@ export default function BibleReader() {
     if (!host || !box || !chapter || box.w < 200 || box.h < 200) return;
     const isTwo = box.w >= 760;
     const pageH = box.h;
-    const pageW = Math.min(isTwo ? Math.floor(box.w / 2) - 1 : box.w, Math.floor(pageH * 0.68));
-    const padX = isTwo ? 30 : 20, padY = 18;
-    const cw = pageW - padX * 2, ch = pageH - padY * 2 - 8;
-    const html = chapterHtml(books[b][0], c, chapter, hl);
-    const gap = isTwo ? 18 : 14, colW = Math.floor((cw - gap) / 2), stride = colW + gap;
-    const flowStyle = `width:${cw}px;height:${ch}px;column-width:${colW}px;column-gap:${gap}px;column-rule:1px solid #b8995a66;column-count:auto;font-size:${size}px`;
+    const pageW = isTwo ? Math.min(Math.floor(box.w / 2) - 1, Math.floor(pageH * 0.84)) : box.w;
+    const padX = isTwo ? 22 : 14, padT = 28, padB = 22;
+    const cw = pageW - padX * 2, ch = pageH - padT - padB;
+    const cpp = isTwo ? 2 : 1;
+    let last = c, chars = 0;
+    while (last <= (data?.length ?? 0)) {
+      chars += (data![last - 1] || []).join("").length;
+      if (chars >= 14000 || last >= (data?.length ?? 0)) break;
+      last++;
+    }
+    lastCh.current = last;
+    const html = chapterHtml(books[b][0], c, last, data!, hl);
+    const gap = isTwo ? 16 : 0, colW = isTwo ? Math.floor((cw - gap) / 2) : cw, stride = colW + gap;
+    const flowStyle = `width:${cw}px;height:${ch}px;column-width:${colW}px;column-gap:${gap}px;column-rule:${isTwo ? "1px solid #b8995a66" : "none"};column-count:auto;font-size:${size}px`;
 
     // measure how many pages the chapter needs
     const m = document.createElement("div");
@@ -106,11 +129,11 @@ export default function BibleReader() {
     host.appendChild(m);
     const mf = m.firstElementChild as HTMLElement;
     const cols = Math.max(1, Math.round((mf.scrollWidth + gap) / stride));
-    const n = Math.ceil(cols / 2);
+    const n = Math.ceil(cols / cpp);
     let vcol = 0;
     if (hl !== null) {
       const v = m.querySelector(`#v${hl}`) as HTMLElement | null;
-      if (v) vcol = Math.max(0, Math.floor(Math.floor((v.getBoundingClientRect().left - mf.getBoundingClientRect().left + 2) / stride) / 2));
+      if (v) vcol = Math.max(0, Math.floor(Math.floor((v.getBoundingClientRect().left - mf.getBoundingClientRect().left + 2) / stride) / cpp));
     }
     m.remove();
     const count = isTwo && n % 2 ? n + 1 : n;
@@ -121,7 +144,7 @@ export default function BibleReader() {
       pg.className = `pg ${isTwo ? (k % 2 ? "r" : "l") : "o"}`;
       pg.dataset.density = "soft";
       pg.innerHTML = k < n
-        ? `<div class="pg-in" style="padding:${padY}px ${padX}px"><div class="pg-clip" style="width:${cw}px;height:${ch}px"><div class="flow" style="${flowStyle};transform:translateX(${-k * 2 * stride}px)">${html}</div></div><span class="pn">${k + 1}</span></div>`
+        ? `<div class="pg-in" style="padding:${padT}px ${padX}px ${padB}px"><span class="rh">${esc(books[b][0])} ${c}</span><div class="pg-clip" style="width:${cw}px;height:${ch}px"><div class="flow" style="${flowStyle};transform:translateX(${-k * cpp * stride}px)">${html}</div></div><span class="pn">${k + 1}</span></div>`
         : `<div class="pg-in"></div>`;
       pages.push(pg);
     }
@@ -150,7 +173,7 @@ export default function BibleReader() {
   const next = () => {
     const f = pf.current;
     if (f && cur < lastIdx()) { f.flipNext("top" as never); return; }
-    if (c < books[b][1]) open(b, c + 1);
+    if (lastCh.current < books[b][1]) open(b, lastCh.current + 1);
     else if (b < books.length - 1) open(b + 1, 1);
   };
   const prev = () => {
