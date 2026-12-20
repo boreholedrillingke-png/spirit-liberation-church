@@ -6,6 +6,28 @@ import { books } from "@/data/books";
 import { loadBook, parseRef, trName, type Tr } from "@/lib/bible";
 
 const OT = 39;
+
+// soft paper-rustle made in the browser, so it works offline and needs no sound file
+function makeRustle(ctx: AudioContext, dir: number) {
+  const dur = 0.62, n = Math.floor(ctx.sampleRate * dur);
+  const buf = ctx.createBuffer(1, n, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  let lp = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / n;
+    const swell = Math.pow(Math.sin(Math.PI * Math.pow(t, 0.7)), 1.6);
+    const crackle = Math.random() > 0.993 ? 1.6 : 1;
+    const x = (Math.random() * 2 - 1) * crackle;
+    lp += (x - lp) * 0.55; // soften the hiss
+    d[i] = lp * swell * (0.45 + 0.55 * Math.random());
+  }
+  const src = ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = dir > 0 ? 1 : 0.92;
+  const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 1100;
+  const bp = ctx.createBiquadFilter(); bp.type = "peaking"; bp.frequency.value = 4200; bp.gain.value = 5; bp.Q.value = 0.8;
+  const g = ctx.createGain(); g.gain.value = 0.32;
+  src.connect(hp); hp.connect(bp); bp.connect(g); g.connect(ctx.destination);
+  src.start();
+}
 type Hit = { b: number; c: number; v: number; t: string };
 
 function store(k: string, v?: string): string | null {
@@ -48,6 +70,18 @@ export default function BibleReader() {
   const [front, setFront] = useState<"shut" | "opening" | "open">("shut");
   const [bm, setBm] = useState<{ b: number; c: number } | null>(null);
   const goLast = useRef(false);
+  const audio = useRef<AudioContext | null>(null);
+  const [snd, setSnd] = useState(true);
+  const sndRef = useRef(true);
+  useEffect(() => { if (store("slc-snd") === "0") { setSnd(false); sndRef.current = false; } }, []);
+  const wake = () => {
+    try {
+      const A = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (!audio.current) audio.current = new A();
+      if (audio.current.state === "suspended") void audio.current.resume();
+    } catch { /* no sound available */ }
+  };
+  const toggleSound = () => { const v = !snd; setSnd(v); sndRef.current = v; store("slc-snd", v ? "1" : "0"); if (v) { wake(); } };
   const stage = useRef<HTMLDivElement>(null);
   const pf = useRef<PageFlip | null>(null);
   const pick = useRef<HTMLDialogElement>(null);
@@ -107,9 +141,9 @@ export default function BibleReader() {
     const host = stage.current;
     if (!host || !box || !chapter || box.w < 200 || box.h < 200) return;
     const isTwo = box.w >= 760;
-    const pageH = box.w >= 760 ? box.h : box.h - 46;
+    const pageH = box.w >= 760 ? box.h : box.h - 84;
     const real = !isTwo;
-    const pageW = isTwo ? Math.min(Math.floor(box.w / 2) - 1, Math.floor(pageH * 0.84)) : box.w - 50;
+    const pageW = isTwo ? Math.min(Math.floor(box.w / 2) - 1, Math.floor(pageH * 0.84)) : box.w - 82;
     const padX = isTwo ? 22 : 13, padT = isTwo ? 28 : 16, padB = isTwo ? 22 : 14;
     const cw = pageW - padX * 2, ch = pageH - padT - padB;
     const cpp = 2;
@@ -166,6 +200,9 @@ export default function BibleReader() {
     });
     flipper.loadFromHTML(pages);
     flipper.on("flip", (e) => setCur(Number(e.data)));
+    flipper.on("changeState", (e) => {
+      if (e.data === "flipping" && sndRef.current && audio.current) { try { makeRustle(audio.current, 1); } catch { /* ignore */ } }
+    });
     pf.current = flipper;
     setTwo(isTwo); setTotal(count); setCur(start);
     return () => { pf.current = null; try { flipper.destroy(); } catch {} };
@@ -184,6 +221,15 @@ export default function BibleReader() {
     if (f && cur > 0) { f.flipPrev("top" as never); return; }
     if (c > 1) { goLast.current = true; open(b, c - 1); }
     else if (b > 0) { goLast.current = true; open(b - 1, books[b - 1][1]); }
+  };
+  // a quick finger tap turns the page (the flip engine only reacts to a held finger or a swipe)
+  const tapAt = useRef<{ x: number; y: number; t: number } | null>(null);
+  const onTap = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = tapAt.current; tapAt.current = null;
+    if (!d || e.pointerType === "mouse") return;
+    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10 || Date.now() - d.t > 350) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    if (e.clientX < r.left + r.width * 0.38) prevRef.current(); else nextRef.current();
   };
   const nextRef = useRef(next), prevRef = useRef(prev);
   nextRef.current = next; prevRef.current = prev;
@@ -234,6 +280,9 @@ export default function BibleReader() {
   return (
     <div className="bible">
       <div className="bar">
+        <a className="bar-b bar-home" href={`${base}/`} aria-label="Back to the church website">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10" /></svg>
+        </a>
         <button type="button" className="bar-b main" onClick={() => { setPickBook(null); pick.current?.showModal(); }} aria-haspopup="dialog">
           {books[b][0]} {c} <span aria-hidden="true">▾</span>
         </button>
@@ -246,6 +295,12 @@ export default function BibleReader() {
         <button type="button" className="bar-b" aria-label="Larger text" onClick={() => changeSize(1)}>A<small>+</small></button>
         <button type="button" className="bar-b" aria-label="Search the Bible" onClick={() => { find.current?.showModal(); }}>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+        </button>
+        <button type="button" className="bar-b bar-bm" aria-label="Bookmark" onClick={() => mark.current?.showModal()}>
+          <svg viewBox="0 0 24 24" width="17" height="17" fill={bm ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M6 3h12v18l-6-4-6 4z" /></svg>
+        </button>
+        <button type="button" className="bar-b" aria-label={snd ? "Turn page sound off" : "Turn page sound on"} aria-pressed={snd} onClick={toggleSound}>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" />{snd ? <path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12" /> : <path d="M17 9l5 6M22 9l-5 6" />}</svg>
         </button>
       </div>
 
@@ -261,7 +316,7 @@ export default function BibleReader() {
           </button>
         )}
         <button type="button" className={`ribbon${bm ? (bm.b === b && bm.c === c ? " here" : " set") : ""}`} aria-label="Bookmark" onClick={() => mark.current?.showModal()}><i /></button>
-        <div className="stage" ref={stage}>
+        <div className="stage" ref={stage} onPointerDown={(e) => { wake(); tapAt.current = { x: e.clientX, y: e.clientY, t: Date.now() }; }} onPointerUp={onTap}>
           {failed && <p className="bible-msg">This chapter could not load. Check your internet and try again.</p>}
         </div>
         <div className="folio">
@@ -276,6 +331,11 @@ export default function BibleReader() {
           <button type="button" className="x" aria-label="Close" onClick={() => pick.current?.close()}>×</button>
           {pickBook === null ? (
             <>
+              <div className="seg dlg-seg" role="group" aria-label="Translation">
+                {(["kjv", "web"] as Tr[]).map((t) => (
+                  <button key={t} type="button" aria-pressed={tr === t} onClick={() => changeTr(t)}>{t === "kjv" ? "King James" : "World English"}</button>
+                ))}
+              </div>
               <h2>Choose a book</h2>
               <h3 className="grp">Old Testament</h3>
               <div className="bgrid">{books.slice(0, OT).map(([n], i) => <button key={n} type="button" onClick={() => setPickBook(i)}>{n}</button>)}</div>

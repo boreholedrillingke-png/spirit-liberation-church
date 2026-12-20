@@ -448,3 +448,38 @@ body.bible-full .bible{gap:0}
 .real .vn{font:inherit;vertical-align:baseline;position:static;color:#000;margin:0 .35em 0 0}
 .real .dc{font:500 2.7em/.8 "EB Garamond",serif;color:#000;padding:.04em .08em 0 0}
 }
+
+/* ---- phone, final: the Bible is the whole screen (no site header or footer) ---- */
+.bar-home,.bar-bm{display:none}
+@media(max-width:759px){
+body.bible-full{padding-top:0}
+body.bible-full .hdr,body.bible-full .ftr{display:none}
+body.bible-full main{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+body.bible-full main::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:6;background:radial-gradient(125% 85% at 50% 42%,transparent 58%,#000000a8),linear-gradient(180deg,#00000066,transparent 90px)}
+body.bible-full .bible{position:relative;height:100%}
+.bar-home,.bar-bm{display:inline-flex}
+body.bible-full .bar{position:absolute;z-index:20;top:8px;left:8px;right:8px;padding:0;background:none;gap:5px}
+body.bible-full .bar-b,body.bible-full .seg{height:30px;min-width:30px;background:#1a0f0899;border:1px solid #e6d3a055;color:#f1e4c4;border-radius:15px;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+body.bible-full .bar-b{padding:0 7px}
+body.bible-full .bar-b.main{padding:0 11px;font-size:13px;min-width:0;text-overflow:ellipsis}
+body.bible-full .bar-b small{font-size:10px}
+body.bible-full .seg button{padding:0 8px;font-size:10.5px;color:#d9c9a0}
+body.bible-full .seg button[aria-pressed=true]{background:#e6d3a0;color:#1a0f08}
+body.bible-full .stage{padding:54px 46px 30px 36px}
+body.bible-full .stage::before{top:64px;bottom:36px;width:38px;border-radius:5px 0 0 5px;background:linear-gradient(270deg,#0000005a,transparent 16px),#e4e0d5}
+body.bible-full .stage::after{top:58px;bottom:31px;width:46px;border-radius:0 20px 20px 0;
+ background:linear-gradient(90deg,#00000050 0,transparent 6px),repeating-linear-gradient(90deg,#f3e9cf 0 1px,#d6c9a4 1px 2px,#faf1da 2px 3px) 0 0/25px 100% no-repeat,linear-gradient(90deg,transparent 25px,#5a4036 25px,#2a1a13 78%,#1a0f0a 100%);
+ box-shadow:3px 4px 12px #000c}
+body.bible-full .pg.o{background:linear-gradient(90deg,#0000004a 0,#00000022 14px,transparent 44px),linear-gradient(0deg,#0000001c,transparent 30px),linear-gradient(180deg,#0000001a,transparent 36px),#e9e5da}
+body.bible-full .folio,body.bible-full .ribbon{display:none}
+}
+
+.dlg-seg{display:none}
+@media(max-width:759px){
+.dlg-seg{display:flex;width:max-content;margin:0 auto 6px;border-color:#b88a2b}
+.dlg-seg button{color:#6b5a3a;padding:0 14px;font-size:12px}
+.dlg-seg button[aria-pressed=true]{background:var(--gold);color:var(--ink)}
+body.bible-full .bar>.seg{display:none}
+body.bible-full .stage::before{filter:blur(1.1px);opacity:.8}
+}
+@media(max-width:759px){body.bible-full .stage{touch-action:none}}
