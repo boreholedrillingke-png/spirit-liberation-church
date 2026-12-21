@@ -33,7 +33,7 @@
     display:none;
     position:absolute;
     z-index:3;
-    left:10.5%; top:6.55%; width:74.8%; height:88.5%;
+    left:10.2%; top:6.55%; width:75.1%; height:88.5%;
     overflow:hidden;
     color:#181511;
     background:transparent;
@@ -316,11 +316,11 @@
      mapped (perspective transform, see layoutWarp) onto the real page edges: columns and rule run parallel to the paper. */
   .page-warp{position:absolute;left:0;top:0;transform-origin:0 0}
   .book-heading{top:3.5%;left:0;width:100%}
-  .chapter-heading{top:10.4%;left:0;width:48.2%}
+  .chapter-heading{top:10.4%;left:0;width:47.3%}
   .column-rule{top:11%;bottom:0;left:50%}
   .page-column{bottom:0}
-  .page-column.left{left:0;top:13.6%;width:48.2%}
-  .page-column.right{left:51.8%;top:12.1%;width:48.2%}
+  .page-column.left{left:0;top:13.6%;width:47.3%}
+  .page-column.right{left:52.7%;top:12.1%;width:47.3%}
   .page-column.left.cont,.page-column.right.cont{top:3.8%}
   .column-rule.cont{top:3.8%}
   .running-head{top:.3%}
@@ -543,11 +543,11 @@ function splitVerseText(tokens,cut){
 }
 // Browsers round very small line heights, so the real size of a line is measured on this device.
 // Geometry of the flat text sheet (in pixels of the 1085-wide photograph) and the true page corners it is mapped onto.
-const WARP_W=787, WARP_H=1235, COL_FRAC=.482, FS_REF=1085*.0188, COL_EM=WARP_W*COL_FRAC/FS_REF;
-const PAGE_QUAD=[[142.6,122.1],[906.4,136.1],[922.6,1356.6],[116.6,1371.4]];   // TL, TR, BR, BL in photo pixels
+const WARP_W=787, WARP_H=1235, COL_FRAC=.473, FS_REF=1085*.0188, COL_EM=WARP_W*COL_FRAC/FS_REF;
+const PAGE_QUAD=[[146.6,122.1],[906.4,136.1],[922.6,1356.6],[114.7,1371.4]];   // TL, TR, BR, BL in photo pixels
 function layoutWarp(){
   const st=document.getElementById('stage');const sw=st.clientWidth;if(!sw)return;
-  const k=sw/1085, ox=1085*.105, oy=1449*.0655;
+  const k=sw/1085, ox=1085*.102, oy=1449*.0655;
   const [p0,p1,p2,p3]=PAGE_QUAD.map(([x,y])=>[(x-ox)*k,(y-oy)*k]);
   const W=WARP_W*k,H=WARP_H*k;
   const sx=p0[0]-p1[0]+p2[0]-p3[0], sy=p0[1]-p1[1]+p2[1]-p3[1];
@@ -799,7 +799,7 @@ function bendFace(cls,photoSrc,markup,offX,seg,pageRect,stageRect,round){
 function buildBendLeaf(frontIdx,backIdx,frontMarkup,backMarkup){
   const stageEl=document.getElementById('stage');
   const sr=stageEl.getBoundingClientRect();
-  const pageRect={left:sr.width*.105,top:sr.height*.0655,width:sr.width*.748,height:sr.height*.885};
+  const pageRect={left:sr.width*.102,top:sr.height*.0655,width:sr.width*.751,height:sr.height*.885};
   const W=pageRect.width,H=pageRect.height,w=W/SEGMENTS;
   const frontPhoto=frontIdx===0?photoUrl.orig:photoUrl.clean;
   const backPhoto=backIdx===0?photoUrl.orig:photoUrl.clean;
