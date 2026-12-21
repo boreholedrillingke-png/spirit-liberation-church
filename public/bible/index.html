@@ -329,7 +329,7 @@
     --bw:min(74vw,50vh);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
   @supports (height:100dvh){.cover-layer{--bw:min(74vw,50dvh)}}
   .cover-layer[hidden]{display:none}
-  .cover-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,#2b1b11 0%,#1a0f08 55%,#120a05 100%);transition:opacity .9s ease .5s}
+  .cover-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,#2b1b11 0%,#1a0f08 55%,#120a05 100%)}
   .cover-bg::after{content:"";position:absolute;inset:0;opacity:.5;mix-blend-mode:overlay;
     background:repeating-linear-gradient(92deg,rgba(255,255,255,.05) 0 2px,rgba(0,0,0,.08) 2px 5px,rgba(255,255,255,0) 5px 9px)}
   .book{position:relative;width:var(--bw);height:calc(var(--bw)*1.45);perspective:2000px;perspective-origin:30% 50%;
@@ -341,9 +341,7 @@
       repeating-linear-gradient(0deg,rgba(120,84,26,.38) 0 1px,rgba(255,238,190,.0) 1px 3px),
       linear-gradient(90deg,#b88f3e 0%,#e7c87a 40%,#c49a45 70%,#9c7430 100%);
     box-shadow:inset -.7vmin 0 1.4vmin rgba(60,35,5,.45)}
-  .cover-front{position:absolute;inset:0;transform-origin:0 50%;transform-style:preserve-3d;
-    transition:transform 1.9s cubic-bezier(.45,.05,.5,.98)}
-  .book-pages,.book-back,.cover-face{transition:opacity .4s ease}
+  .cover-front{position:absolute;inset:0;transform-origin:0 50%;transform-style:preserve-3d;will-change:transform}
   .cover-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:.6% 3% 3% .6% / .5% 2% 2% .5%;overflow:hidden}
   .cover-outside{
     background:
@@ -371,17 +369,12 @@
     box-shadow:inset 0 0 0 2.2vmin #34140f,inset 0 0 3vmin rgba(0,0,0,.3)}
   .tap-hint{position:absolute;left:0;right:0;bottom:calc(50% - var(--bw)*.725 - 6vmin);transform:translateY(100%);text-align:center;
     font:400 13px/1 Georgia,'Times New Roman',serif;letter-spacing:.3em;text-transform:uppercase;color:rgba(240,214,160,.8);
-    animation:hint 2.4s ease-in-out infinite;transition:opacity .4s}
+    animation:hint 2.4s ease-in-out infinite}
   @keyframes hint{0%,100%{opacity:.35}50%{opacity:.95}}
-  .cover-layer.opening .tap-hint,.cover-layer.closing .tap-hint{opacity:0;animation:none}
-  .cover-layer.opening .cover-front,.cover-layer.open-state .cover-front{transform:rotateY(-174deg)}
-  .cover-layer.opening .cover-bg,.cover-layer.open-state .cover-bg{opacity:0}
-  .cover-layer.opening .cover-face{opacity:0;transition:opacity .5s ease 1.4s}
-  .cover-layer.opening .book-pages,.cover-layer.opening .book-back{opacity:0;transition:opacity .4s ease .1s}
   .close-book{position:absolute;z-index:12;top:1.1%;left:1.1%;width:34px;height:34px;display:grid;place-items:center;
     border:1px solid rgba(255,255,255,.38);border-radius:50%;background:rgba(22,14,8,.58);color:#fff8ed;cursor:pointer;opacity:.34;transition:opacity .16s ease;padding:0}
   .stage:hover .close-book,.close-book:focus-visible{opacity:.76}
-  @media (prefers-reduced-motion:reduce){.book,.cover-front,.cover-bg{transition-duration:.01s!important;transition-delay:0s!important}}
+    .bend-leaf.landed{z-index:9}
 </style>
 <meta name="application-version" content="final-offline-edition"><meta name="description" content="Offline King James Bible with full-text search, persistent passage highlighting, selectable scripture, responsive presentation and page navigation."></head>
 <body>
@@ -879,7 +872,7 @@ function bendFace(cls,photoSrc,markup,offX,seg,pageRect,stageRect,round){
   f.append(shade,gloss);
   return {el:f,shade,gloss};
 }
-function buildBendLeaf(frontIdx,backIdx,frontMarkup,backMarkup){
+function buildBendLeaf(frontIdx,backIdx,frontMarkup,backMarkup,limit){
   const stageEl=document.getElementById('stage');
   const sr=stageEl.getBoundingClientRect();
   const pageRect={left:sr.width*.102,top:sr.height*.0655,width:sr.width*.751,height:sr.height*.885};
@@ -891,7 +884,7 @@ function buildBendLeaf(frontIdx,backIdx,frontMarkup,backMarkup){
   const leaf=document.createElement('div');leaf.className='bend-leaf';
   leaf.style.cssText=`left:${pageRect.left}px;top:${pageRect.top}px;width:${W}px;height:${H}px`;
   const segs=[];let parent=leaf;
-  for(let k=0;k<SEGMENTS;k++){
+  for(let k=0;k<(limit||SEGMENTS);k++){
     const el=document.createElement('div');el.className='bend-seg';
     el.style.cssText=`left:${k===0?0:w}px;width:${w}px;height:${H}px`;
     const round=k>=SEGMENTS-2;
@@ -926,10 +919,21 @@ function poseLeaf(m,p){
   m.shadow.style.background=`linear-gradient(90deg,rgba(25,15,8,${(.1+.22*lift).toFixed(3)}) 0%,rgba(25,15,8,${(.2+.34*lift).toFixed(3)}) 78%,rgba(25,15,8,0) 100%)`;
 }
 function removeLeaf(m){m.leaf.remove();m.shadow.remove();}
+// After a page has turned it stays lying on the left, so the left edge never jumps back to the photograph.
+let landed=null;
+function removeLanded(){if(landed){landed.leaf.remove();landed.shadow.remove();landed=null;}}
+function showLanded(index){
+  removeLanded();
+  if(index<=0||!photoUrl.clean)return;
+  const m=buildBendLeaf(index-1,index,'',printedPage.innerHTML,6);
+  poseLeaf(m,1);m.shadow.remove();m.leaf.classList.add('landed');
+  landed=m;
+}
 
 // Starts a turn. dir 1 = forward (this page lifts away to the left), dir -1 = back (the previous page comes back over).
 function beginTurn(dir,toIndex,markedRef,searchTerm){
   const fromIndex=currentPageIndex;
+  if(dir<0)removeLanded();
   const fromMarkup=fromIndex===0?'':printedPage.innerHTML;
   applyPage(toIndex,markedRef,searchTerm);
   const toMarkup=toIndex===0?'':printedPage.innerHTML;
@@ -946,6 +950,8 @@ function endTurn(m,completed){
   if(completed){ if(m.dir<0)applyPage(m.toIndex,m.marked,m.term); }
   else if(m.dir>0){ applyPage(m.fromIndex,m.marked,m.term); }
   isTurning=false;updateEdgeState();
+  showLanded(currentPageIndex);
+  if(completed&&m.sound)playLanding();
 }
 function runTurn(m,from,to,ms,done){
   const t0=performance.now();
@@ -957,17 +963,18 @@ function runTurn(m,from,to,ms,done){
   };
   requestAnimationFrame(f);
 }
-function turnToPage(pageIndex,markedRef=undefined,searchTerm=undefined){
+function turnToPage(pageIndex,markedRef=undefined,searchTerm=undefined,withSound=false){
   if(isTurning||pageIndex<0||pageIndex>=pages.length)return;
   if(markedRef!==undefined){activeMarkedRef=markedRef;activeSearchTerm=searchTerm||'';}
   else{markedRef=activeMarkedRef;searchTerm=activeSearchTerm;}
   if(pageIndex===currentPageIndex){applyPage(pageIndex,markedRef,searchTerm);return;}
   const dir=pageIndex>currentPageIndex?1:-1;
   const m=beginTurn(dir,pageIndex,markedRef,searchTerm);
+  if(withSound){m.sound=true;playPageSound();}
   showTurn(m,0);
   runTurn(m,0,1,1250,()=>endTurn(m,true));
 }
-function movePage(direction){turnToPage(currentPageIndex+direction);}
+function movePage(direction){const before=currentPageIndex;turnToPage(currentPageIndex+direction,undefined,undefined,true);}
 function updateSearchStatus() {
   const q=input.value.trim();
   searchMatches=[]; searchMatchIndex=0; lastSearchQuery=q;
@@ -1239,11 +1246,52 @@ function finishDrag(event){
   const flick=forward?-d.v:d.v;                       // px per ms in the turning direction
   const complete=d.t>.42||flick>.45;
   const target=complete?1:0;
+  if(complete){d.m.sound=true;playPageSound();}
   runTurn(d.m,d.t,target,Math.max(260,Math.abs(target-d.t)*1100),()=>endTurn(d.m,complete));
 }
 stage.addEventListener('pointerup',finishDrag);
 stage.addEventListener('pointercancel',finishDrag);
 
+
+// Paper sounds made with the Web Audio API (no files needed). Only for next/previous, not for search jumps.
+let audioCtx=null;
+function pageAudio(){
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;
+  audioCtx=audioCtx||new AC();
+  if(audioCtx.state==='suspended')audioCtx.resume();
+  return audioCtx;
+}
+function playPageSound(){
+  try{
+    const ctx=pageAudio();if(!ctx)return;
+    const dur=.8,now=ctx.currentTime;
+    const buf=ctx.createBuffer(1,Math.floor(ctx.sampleRate*dur),ctx.sampleRate),d=buf.getChannelData(0);
+    for(let i=0;i<d.length;i++){
+      const t=i/d.length;
+      const lift=Math.exp(-Math.pow((t-.08)/.06,2))*.9;           // the page lifting off the stack
+      const swish=Math.pow(Math.sin(Math.PI*Math.min(1,Math.max(0,(t-.1)/.8))),1.8)*.55;
+      d[i]=(Math.random()*2-1)*(lift+swish)*(Math.random()<.05?1.7:1);
+    }
+    const src=ctx.createBufferSource();src.buffer=buf;
+    const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.Q.value=.6;
+    bp.frequency.setValueAtTime(1500,now);bp.frequency.linearRampToValueAtTime(4300,now+dur*.4);bp.frequency.linearRampToValueAtTime(2200,now+dur);
+    const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=450;
+    const g=ctx.createGain();g.gain.value=.45;
+    src.connect(bp);bp.connect(hp);hp.connect(g);g.connect(ctx.destination);src.start(now);
+  }catch(e){}
+}
+function playLanding(){
+  try{
+    const ctx=audioCtx;if(!ctx)return;
+    const now=ctx.currentTime,len=Math.floor(ctx.sampleRate*.12);
+    const buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0);
+    for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/len*7);
+    const src=ctx.createBufferSource();src.buffer=buf;
+    const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900;
+    const g=ctx.createGain();g.gain.value=.5;
+    src.connect(lp);lp.connect(g);g.connect(ctx.destination);src.start(now);
+  }catch(e){}
+}
 
 let fitResizeFrame=0;
 function schedulePageRefit(){
@@ -1252,6 +1300,7 @@ function schedulePageRefit(){
     fitResizeFrame=0;
     layoutWarp();
     if(isTurning)return;
+    setTimeout(()=>{if(!isTurning)showLanded(currentPageIndex);},0);
     const keep=pages[currentPageIndex]&&[...pages[currentPageIndex].left,...pages[currentPageIndex].right].find(i=>!i.cont);
     const oldSw=lineModel.at;
     if(document.getElementById('stage').clientWidth!==oldSw && measureLineModel()){
@@ -1271,23 +1320,45 @@ if('ResizeObserver' in window){
 // ---------- Closed cover: the Bible starts shut; tap to open, the book button closes it again ----------
 (function(){
   const layer=document.getElementById('cover-layer'),closeBtn=document.getElementById('close-book');
-  let busy=false;
+  const cf=document.getElementById('cover-front'),bookEl=document.getElementById('book');
+  const bg=layer.querySelector('.cover-bg'),pagesEl=layer.querySelector('.book-pages'),backEl=layer.querySelector('.book-back'),hint=layer.querySelector('.tap-hint');
+  let busy=false,slideMax=0;
+  const c01=v=>Math.max(0,Math.min(1,v)),sm=v=>{v=c01(v);return v*v*(3-2*v);};
+  // t: 0 = shut, 1 = wide open and lying off to the left
+  function setCover(t){
+    const ang=-180*t, slide=slideMax*sm((t-.62)/.38);
+    cf.style.transform=`translateX(${(-slide).toFixed(1)}px) rotateY(${ang.toFixed(2)}deg)`;
+    bg.style.opacity=(1-sm((t-.2)/.6)).toFixed(3);
+    const pg=(1-sm((t-.04)/.3)).toFixed(3);pagesEl.style.opacity=pg;backEl.style.opacity=pg;
+    hint.style.opacity=t>.005?'0':'';
+    // the swinging cover darkens a little as it turns away from the light
+    cf.style.filter=t>0&&t<1?`brightness(${(1-.28*Math.sin(Math.PI*t)).toFixed(3)})`:'';
+  }
+  function animate(from,to,ms,done){
+    const t0=performance.now();
+    const step=now=>{
+      const r=c01((now-t0)/ms);
+      const e=r<.5?4*r*r*r:1-Math.pow(-2*r+2,3)/2;
+      setCover(from+(to-from)*e);
+      if(r<1)requestAnimationFrame(step);else{setCover(to);done();}
+    };
+    requestAnimationFrame(step);
+  }
   function openBook(){
-    if(busy||!layer.hidden&&layer.classList.contains('opening'))return;busy=true;
-    layer.classList.remove('closing');layer.classList.add('opening');
-    setTimeout(()=>{layer.hidden=true;layer.classList.remove('opening');busy=false;},2000);
+    if(busy||layer.hidden)return;busy=true;
+    slideMax=bookEl.getBoundingClientRect().left+6;
+    animate(0,1,2100,()=>{layer.hidden=true;busy=false;});
   }
   function closeBook(){
-    if(busy)return;busy=true;hideSearch();
-    layer.hidden=false;layer.classList.add('opening','closing');
-    // start from the open state, then let the cover swing shut
-    void layer.offsetWidth;
-    layer.classList.remove('opening');
-    setTimeout(()=>{layer.classList.remove('closing');busy=false;layer.focus();},2000);
+    if(busy||!layer.hidden)return;busy=true;hideSearch();
+    layer.hidden=false;slideMax=bookEl.getBoundingClientRect().left+6;
+    setCover(1);
+    animate(1,0,2100,()=>{busy=false;layer.focus({preventScroll:true});});
   }
   layer.addEventListener('click',openBook);
   layer.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openBook();}});
   closeBtn.addEventListener('click',closeBook);
+  setCover(0);
   if(!layer.hidden)layer.focus({preventScroll:true});
 })();
 
