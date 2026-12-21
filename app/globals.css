@@ -483,3 +483,5 @@ body.bible-full .bar>.seg{display:none}
 body.bible-full .stage::before{filter:blur(1.1px);opacity:.8}
 }
 @media(max-width:759px){body.bible-full .stage{touch-action:none}}
+.bible-frame{flex:1;min-height:0;width:100%;border:0;border-radius:10px;background:#160e08;display:block}
+body.bible-embed main{max-width:none;padding:0;overflow:hidden}
