@@ -33,11 +33,10 @@
     display:none;
     position:absolute;
     z-index:3;
-    left:10.5%; top:6.55%; width:74.8%; height:87.1%;
+    left:10.5%; top:6.55%; width:74.8%; height:88.5%;
     overflow:hidden;
     color:#181511;
     background:transparent;
-    clip-path:polygon(0 0, 94.5% .6%, 97.2% 1.5%, 99.1% 3.5%, 100% 6.2%, 100% 94.2%, 98.8% 97.3%, 96.2% 99.3%, 93.8% 100%, 0 99.3%);
     user-select:text;
     -webkit-user-select:text;
   }
@@ -313,6 +312,18 @@
   .running-head{display:none;position:absolute;z-index:1;top:3.4%;left:0;right:0;text-align:center;
     font:400 1.5cqw/1 'Times New Roman',Times,serif;letter-spacing:.22em;text-transform:uppercase;color:rgba(36,28,20,.62);pointer-events:none}
   .running-head.cont{display:block}
+  /* The photographed page is a slight trapezoid, so the whole text block is set on a flat sheet that is then
+     mapped (perspective transform, see layoutWarp) onto the real page edges: columns and rule run parallel to the paper. */
+  .page-warp{position:absolute;left:0;top:0;transform-origin:0 0}
+  .book-heading{top:3.5%;left:0;width:100%}
+  .chapter-heading{top:10.4%;left:0;width:48.2%}
+  .column-rule{top:11%;bottom:0;left:50%}
+  .page-column{bottom:0}
+  .page-column.left{left:0;top:13.6%;width:48.2%}
+  .page-column.right{left:51.8%;top:12.1%;width:48.2%}
+  .page-column.left.cont,.page-column.right.cont{top:3.8%}
+  .column-rule.cont{top:3.8%}
+  .running-head{top:.3%}
 </style>
 <meta name="application-version" content="final-offline-edition"><meta name="description" content="Offline King James Bible with full-text search, persistent passage highlighting, selectable scripture, responsive presentation and page navigation."></head>
 <body>
@@ -327,12 +338,14 @@
   </section>
 
   <section class="printed-page" id="printed-page" aria-label="Scripture printed on the visible Bible page">
+    <div class="page-warp" id="page-warp">
     <h1 class="book-heading" id="book-heading">GENESIS</h1>
     <h2 class="chapter-heading" id="chapter-heading">CHAPTER 1</h2>
     <div class="column-rule" id="column-rule"></div>
     <div class="running-head" id="running-head"></div>
     <div class="page-column left" id="left-column"></div>
     <div class="page-column right" id="right-column"></div>
+    </div>
   </section>
 
   <button class="copy-selection" id="copy-selection" type="button">Copy</button>
@@ -529,13 +542,32 @@ function splitVerseText(tokens,cut){
   return [a.join(' '),b.join(' ')];
 }
 // Browsers round very small line heights, so the real size of a line is measured on this device.
+// Geometry of the flat text sheet (in pixels of the 1085-wide photograph) and the true page corners it is mapped onto.
+const WARP_W=787, WARP_H=1235, COL_FRAC=.482, FS_REF=1085*.0188, COL_EM=WARP_W*COL_FRAC/FS_REF;
+const PAGE_QUAD=[[142.6,122.1],[906.4,136.1],[922.6,1356.6],[116.6,1371.4]];   // TL, TR, BR, BL in photo pixels
+function layoutWarp(){
+  const st=document.getElementById('stage');const sw=st.clientWidth;if(!sw)return;
+  const k=sw/1085, ox=1085*.105, oy=1449*.0655;
+  const [p0,p1,p2,p3]=PAGE_QUAD.map(([x,y])=>[(x-ox)*k,(y-oy)*k]);
+  const W=WARP_W*k,H=WARP_H*k;
+  const sx=p0[0]-p1[0]+p2[0]-p3[0], sy=p0[1]-p1[1]+p2[1]-p3[1];
+  const dx1=p1[0]-p2[0],dx2=p3[0]-p2[0],dy1=p1[1]-p2[1],dy2=p3[1]-p2[1];
+  const del=dx1*dy2-dx2*dy1;
+  const g=(sx*dy2-dx2*sy)/del, h=(dx1*sy-sx*dy1)/del;
+  const a=p1[0]-p0[0]+g*p1[0], b=p3[0]-p0[0]+h*p3[0], c=p0[0];
+  const d=p1[1]-p0[1]+g*p1[1], e=p3[1]-p0[1]+h*p3[1], f=p0[1];
+  const w=document.getElementById('page-warp');
+  w.style.width=W+'px';w.style.height=H+'px';
+  w.style.transform=`matrix3d(${a/W},${d/W},0,${g/W},${b/H},${e/H},0,${h/H},0,0,1,0,${c},${f},0,1)`;
+}
 const lineModel={line:1.055,extra:0,at:0};
 function measureLineModel(){
+  layoutWarp();
   const st=document.getElementById('stage');const sw=st.clientWidth;
   if(!sw)return false;
   const fs=sw*.0188;
   const probe=document.createElement('div');probe.className='page-column left';
-  probe.style.cssText=`visibility:hidden;left:0;top:0;bottom:auto;height:auto;overflow:visible;width:${sw*.748*.444}px;font-size:${fs}px`;
+  probe.style.cssText=`visibility:hidden;left:0;top:0;bottom:auto;height:auto;overflow:visible;width:${sw*(WARP_W/1085)*COL_FRAC}px;font-size:${fs}px`;
   probe.innerHTML='<p class="page-verse"><span class="verse-number">1</span>aaa</p><p class="page-verse"><span class="verse-number">2</span>aaa<br>aaa<br>aaa<br>aaa<br>aaa</p>';
   st.appendChild(probe);
   const h1=probe.children[0].getBoundingClientRect().height,h5=probe.children[1].getBoundingClientRect().height;
@@ -572,9 +604,9 @@ function buildPageSequence() {
   const queue=[...omittedGenesisOne,...genesisTwoContinuation,...allVerses.slice(startIdx)];
 
   // Column sizes in "em" of the page font (see the .page-column rules): width, and height with a small safety margin.
-  const WIDTH=[17.66,16.39];
+  const WIDTH=[COL_EM,COL_EM];
   const LINE=lineModel.line, ROW_EXTRA=lineModel.extra, VERSE_GAP=.17, BREAK_H=1.15*1.04, BREAK_TOP=.4*1.15, BREAK_BOTTOM=.26*1.15;
-  const CAP_START=[48.63-.6,49.56-.6], CAP_CONT=[54.57-.6,54.57-.6];
+  const CAP_START=[WARP_H*(1-.136)/FS_REF-.6,WARP_H*(1-.121)/FS_REF-.6], CAP_CONT=[WARP_H*(1-.038)/FS_REF-.6,WARP_H*(1-.038)/FS_REF-.6];
   let qi=0,carry=null;
   while (qi<queue.length||carry) {
     const first=carry||queue[qi];
@@ -724,6 +756,7 @@ function applyPage(pageIndex, markedRef=null, searchTerm='') {
     runningHead.textContent=books[page.bookIndex].name+' '+(lastEntry.chapter!==firstEntry.chapter?`${firstEntry.chapter}\u2013${lastEntry.chapter}`:firstEntry.chapter);
     renderColumn(leftColumn,page.left,markedRef,true,searchTerm,cont);
     renderColumn(rightColumn,page.right,markedRef,false,searchTerm,cont);
+    layoutWarp();
     printedPage.classList.add('visible');
     fitTextToPage();
     const targetRef=Array.isArray(markedRef)?markedRef[0]:markedRef;
@@ -766,7 +799,7 @@ function bendFace(cls,photoSrc,markup,offX,seg,pageRect,stageRect,round){
 function buildBendLeaf(frontIdx,backIdx,frontMarkup,backMarkup){
   const stageEl=document.getElementById('stage');
   const sr=stageEl.getBoundingClientRect();
-  const pageRect={left:sr.width*.105,top:sr.height*.0655,width:sr.width*.748,height:sr.height*.871};
+  const pageRect={left:sr.width*.105,top:sr.height*.0655,width:sr.width*.748,height:sr.height*.885};
   const W=pageRect.width,H=pageRect.height,w=W/SEGMENTS;
   const frontPhoto=frontIdx===0?photoUrl.orig:photoUrl.clean;
   const backPhoto=backIdx===0?photoUrl.orig:photoUrl.clean;
@@ -1133,6 +1166,7 @@ function schedulePageRefit(){
   if(fitResizeFrame) cancelAnimationFrame(fitResizeFrame);
   fitResizeFrame=requestAnimationFrame(()=>{
     fitResizeFrame=0;
+    layoutWarp();
     if(isTurning)return;
     const keep=pages[currentPageIndex]&&[...pages[currentPageIndex].left,...pages[currentPageIndex].right].find(i=>!i.cont);
     const oldSw=lineModel.at;
