@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { base, menuGroups, menuTop, site } from "@/data/site";
 import Icon from "./Icon";
 import { LiveBadge } from "./LiveStatus";
+import NoticeBell from "./NoticeBell";
 
 export default function Header() {
   const path = usePathname().replace(/(.)\/$/, "$1");
@@ -37,6 +38,7 @@ export default function Header() {
           <span>{site.name}</span>
         </Link>
         <LiveBadge />
+        <NoticeBell />
         <button className={`menu-btn${open && !closing ? " is-open" : ""}`} aria-expanded={open} aria-controls="menu-sheet" onClick={() => (open ? close() : setOpen(true))}>
           <span className="menu-ic" aria-hidden="true"><i /><i /><i /></span>
           <span className="menu-tx">Menu</span>

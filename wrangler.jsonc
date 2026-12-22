@@ -2,6 +2,7 @@
   "name": "spirit-liberation-church",
   "main": "worker/index.js",
   "compatibility_date": "2026-12-01",
+  "kv_namespaces": [{ "binding": "MEMBERS" }],
   "assets": {
     "directory": "./out",
     "binding": "ASSETS",

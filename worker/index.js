@@ -41,10 +41,81 @@ async function live(request, env, ctx) {
   return copy;
 }
 
+// ---------- Members and notices (stored in the MEMBERS key-value store) ----------
+const clean = (v, n) => String(v ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n);
+const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+const phoneDigits = (v) => v.replace(/[^\d+]/g, "");
+const rid = () => crypto.randomUUID().replace(/-/g, "");
+
+async function join(request, env) {
+  if (!env.MEMBERS) return json({ error: "Sign-up is not ready yet. Please try again later." }, 503);
+  let b; try { b = await request.json(); } catch { return json({ error: "Bad request" }, 400); }
+  const name = clean(b.name, 80), email = clean(b.email, 120).toLowerCase(), phone = phoneDigits(clean(b.phone, 30));
+  if (name.length < 2) return json({ error: "Please enter your name." }, 400);
+  if (!email && !phone) return json({ error: "Please enter an email or a phone number." }, 400);
+  if (email && !isEmail(email)) return json({ error: "That email does not look right." }, 400);
+  if (phone && phone.replace(/\D/g, "").length < 7) return json({ error: "That phone number does not look right." }, 400);
+  const keys = [email && `c:${email}`, phone && `c:${phone}`].filter(Boolean);
+  let id = null;
+  for (const k of keys) { id = await env.MEMBERS.get(k); if (id) break; }
+  let member = id ? await env.MEMBERS.get(`m:${id}`, "json") : null;
+  const returning = !!member;
+  if (!member) { id = rid(); member = { id, name, email, phone, joined: Date.now() }; }
+  else { member.name = member.name || name; member.email = member.email || email; member.phone = member.phone || phone; }
+  await env.MEMBERS.put(`m:${id}`, JSON.stringify(member));
+  for (const k of [member.email && `c:${member.email}`, member.phone && `c:${member.phone}`].filter(Boolean)) await env.MEMBERS.put(k, id);
+  return json({ ok: true, returning, name: member.name });
+}
+
+async function notices(env) {
+  if (!env.MEMBERS) return json({ items: [] });
+  const l = await env.MEMBERS.list({ prefix: "n:", limit: 100 });
+  const items = (await Promise.all(l.keys.map((k) => env.MEMBERS.get(k.name, "json")))).filter(Boolean)
+    .sort((a, b) => b.at - a.at).slice(0, 30);
+  return json({ items });
+}
+
+async function admin(request, env, path) {
+  if (!env.ADMIN_PASSWORD) return json({ error: "Admin is not set up yet." }, 503);
+  const given = request.headers.get("authorization") || "";
+  const enc = new TextEncoder();
+  const [a, c] = await Promise.all(["Bearer " + env.ADMIN_PASSWORD, given].map((x) => crypto.subtle.digest("SHA-256", enc.encode(x))));
+  const A = new Uint8Array(a), C = new Uint8Array(c);
+  let diff = 0; for (let i = 0; i < A.length; i++) diff |= A[i] ^ C[i];
+  if (diff) return json({ error: "Wrong password." }, 401);
+  if (!env.MEMBERS) return json({ error: "Storage is not connected yet." }, 503);
+  if (path === "/api/admin/members") {
+    const out = []; let cursor;
+    do {
+      const l = await env.MEMBERS.list({ prefix: "m:", cursor, limit: 1000 });
+      out.push(...(await Promise.all(l.keys.map((k) => env.MEMBERS.get(k.name, "json")))));
+      cursor = l.list_complete ? undefined : l.cursor;
+    } while (cursor);
+    return json({ items: out.filter(Boolean).sort((x, y) => y.joined - x.joined) });
+  }
+  if (path === "/api/admin/notice" && request.method === "POST") {
+    let b; try { b = await request.json(); } catch { return json({ error: "Bad request" }, 400); }
+    const title = clean(b.title, 100), body = clean(b.body, 1000);
+    if (!title) return json({ error: "Please write a title." }, 400);
+    const at = Date.now();
+    await env.MEMBERS.put(`n:${String(at).padStart(14, "0")}`, JSON.stringify({ id: String(at), title, body, at }));
+    return json({ ok: true });
+  }
+  if (path === "/api/admin/notice" && request.method === "DELETE") {
+    const id = new URL(request.url).searchParams.get("id") || "";
+    if (/^\d+$/.test(id)) await env.MEMBERS.delete(`n:${id.padStart(14, "0")}`);
+    return json({ ok: true });
+  }
+  return json({ error: "Not found" }, 404);
+}
+
 export default {
   async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
     if (pathname === "/api/live") return live(request, env, ctx);
+    if (pathname === "/api/join" && request.method === "POST") return join(request, env);
+    if (pathname === "/api/notices") return notices(env);
+    if (pathname.startsWith("/api/admin/")) return admin(request, env, pathname);
     return env.ASSETS.fetch(request);
   },
 };
