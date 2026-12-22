@@ -174,8 +174,8 @@
   /* Controls are deliberately discreet and appear only when requested or hovered. */
   .search-trigger {
     position:absolute; z-index:12; top:1.1%; right:1.1%; width:34px; height:34px;
-    display:grid; place-items:center; border:1px solid rgba(255,255,255,.38); border-radius:50%;
-    background:rgba(22,14,8,.58); color:#fff8ed; font:19px/1 Arial,sans-serif;
+    display:grid; place-items:center; border:1.5px solid #f2bb3d; border-radius:50%;
+    background:rgba(22,14,8,.78); color:#f2bb3d; font:19px/1 Arial,sans-serif;
     cursor:pointer; opacity:0; transition:opacity .16s ease;
   }
   .stage:hover .search-trigger, .search-trigger:focus-visible { opacity:.76; }
@@ -211,7 +211,7 @@
   }
   .stage:hover .current-ref { opacity:.55; }
   @media (hover:none) {
-    .search-trigger { opacity:.34; }
+    .search-trigger { opacity:.95; }
     .edge-nav { opacity:.34; }
   }
   @media (max-width:600px) {
