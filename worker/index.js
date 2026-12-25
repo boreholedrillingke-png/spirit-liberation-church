@@ -109,8 +109,22 @@ async function admin(request, env, path) {
   return json({ error: "Not found" }, 404);
 }
 
+// Off switch: while the secret SITE_OFFLINE is set (to anything except 0/false/off), every address shows this page.
+// Nothing is deleted. Remove the secret and the site is back at once.
+const OFFLINE_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Temporarily unavailable</title>
+<style>html,body{height:100%;margin:0}body{display:grid;place-items:center;background:#0d1442;color:#fff;font:16px/1.6 system-ui,sans-serif;text-align:center;padding:24px}
+h1{font-size:24px;margin:0 0 8px;color:#f2bb3d}p{margin:0;color:#c9d0f2;max-width:420px}</style></head>
+<body><main><h1>Temporarily unavailable</h1><p>This website is currently offline. Please check back later.</p></main></body></html>`;
+const isOffline = (env) => !!env.SITE_OFFLINE && !/^(0|false|off|no)$/i.test(String(env.SITE_OFFLINE).trim());
+
 export default {
   async fetch(request, env, ctx) {
+    if (isOffline(env)) {
+      return new Response(request.method === "HEAD" ? null : OFFLINE_PAGE, {
+        status: 503,
+        headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "retry-after": "86400" },
+      });
+    }
     const { pathname } = new URL(request.url);
     if (pathname === "/api/live") return live(request, env, ctx);
     if (pathname === "/api/join" && request.method === "POST") return join(request, env);
