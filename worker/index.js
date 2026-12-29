@@ -25,15 +25,30 @@ async function ask(key) {
   return { state: "none" };
 }
 
+// Without an API key: read the channel's public "/live" page. It names the live video when one is on air.
+async function peek() {
+  const r = await fetch(`https://www.youtube.com/channel/${CHANNEL_ID}/live`, {
+    headers: { "accept-language": "en-US,en;q=0.9", cookie: "CONSENT=YES+1; SOCS=CAI", "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36" },
+  });
+  if (!r.ok) throw new Error(`page ${r.status}`);
+  const html = await r.text();
+  const id = (html.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})"/) || [])[1];
+  if (id && /"isLiveNow":true/.test(html)) {
+    const title = (html.match(/<meta name="title" content="([^"]*)"/) || [])[1] || "";
+    return { state: "live", videoId: id, title: title.replace(/&amp;/g, "&").replace(/&#39;/g, "'").replace(/&quot;/g, '"') };
+  }
+  if (!/ytInitialData|ytInitialPlayerResponse/.test(html)) throw new Error("unexpected page");
+  return { state: "none" };
+}
+
 async function live(request, env, ctx) {
   const key = env.YOUTUBE_API_KEY;
-  if (!key) return json({ state: "unknown", reason: "no-key" });
   const cache = caches.default;
   const cacheKey = new Request(new URL("/api/live", request.url).toString());
   const hit = await cache.match(cacheKey);
   if (hit) return hit;
   let data;
-  try { data = await ask(key); } catch { return json({ state: "unknown", reason: "youtube" }); }
+  try { data = key ? await ask(key) : await peek(); } catch { return json({ state: "unknown", reason: "youtube" }); }
   const res = json(data);
   const copy = new Response(res.body, res);
   copy.headers.set("cache-control", `public, max-age=${CACHE_SECONDS}`);

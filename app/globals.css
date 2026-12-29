@@ -500,3 +500,8 @@ body.bible-embed main{max-width:none;padding:0;overflow:hidden}
 
 /* inside the installed app (Android APK or iPhone home-screen app) there is nothing to install */
 .in-app .ftr-app,.in-app .install,.in-app .not-in-app{display:none!important}
+
+/* event posters */
+.poster{display:block;width:100%;max-height:68vh;object-fit:contain;border-radius:12px;margin:0 auto 10px}
+.poster-pop .pop-in{padding:12px}
+.sub-title{font:700 1.15em Cinzel,Georgia,serif;color:var(--gold);margin:18px 0 8px}

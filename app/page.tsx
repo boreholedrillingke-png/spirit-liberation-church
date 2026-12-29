@@ -1,12 +1,14 @@
 import Link from "next/link";
 import Icon from "@/components/Icon";
 import WallClock from "@/components/WallClock";
+import EventPopup from "@/components/EventPopup";
 import { base, site } from "@/data/site";
 
 export default function Home() {
   return (
     <>
       <WallClock />
+      <EventPopup />
       <section className="hero">
         <div className="hero-text">
           <p className="eyebrow">Welcome to {site.name}</p>
