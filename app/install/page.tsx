@@ -8,7 +8,7 @@ export default function Install() {
   return (
     <>
       <h1 className="title">Install the app</h1>
-      <p className="center"><a className="btn gold" href={`${base}/download/Spirit-Liberation-Church.apk`} download>Download for Android (APK)</a></p>
+      <p className="center not-in-app"><a className="btn gold" href={`${base}/download/Spirit-Liberation-Church.apk`} download>Download for Android (APK)</a></p>
       <div className="cards compact">
         <CardPop icon="people" title="iPhone & iPad" summary="Safari, Share, Add to Home Screen.">
           <IphoneSteps />

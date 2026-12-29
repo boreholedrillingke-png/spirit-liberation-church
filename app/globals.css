@@ -497,3 +497,6 @@ body.bible-embed main{max-width:none;padding:0;overflow:hidden}
 .arow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid #0001}
 .arow span{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
 .form .btn{color:var(--ink)}
+
+/* inside the installed app (Android APK or iPhone home-screen app) there is nothing to install */
+.in-app .ftr-app,.in-app .install,.in-app .not-in-app{display:none!important}

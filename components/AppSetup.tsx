@@ -22,7 +22,7 @@ export default function AppSetup() {
   useEffect(() => {
     if ("serviceWorker" in navigator) navigator.serviceWorker.register(`${base}/sw.js`, { scope: `${base}/` }).catch(() => {});
     const standalone = matchMedia("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone;
-    if (standalone) return;
+    if (standalone || /SLCApp/.test(navigator.userAgent)) { document.documentElement.classList.add("in-app"); return; }   // already the app: no install prompts anywhere
     try { if (localStorage.getItem("slc-install-x")) return; } catch {}
     const ua = navigator.userAgent;
     const isIos = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
