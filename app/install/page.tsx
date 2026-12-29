@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { base } from "@/data/site";
 import CardPop from "@/components/CardPop";
 import { AndroidSteps, IphoneSteps } from "@/components/InstallSteps";
 export const metadata: Metadata = { title: "Install the app" };
@@ -7,6 +8,7 @@ export default function Install() {
   return (
     <>
       <h1 className="title">Install the app</h1>
+      <p className="center"><a className="btn gold" href={`${base}/download/Spirit-Liberation-Church.apk`} download>Download for Android (APK)</a></p>
       <div className="cards compact">
         <CardPop icon="people" title="iPhone & iPad" summary="Safari, Share, Add to Home Screen.">
           <IphoneSteps />

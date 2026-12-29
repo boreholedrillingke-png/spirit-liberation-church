@@ -34,6 +34,7 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(false);
+        s.setUserAgentString(s.getUserAgentString() + " SLCApp");
         final String home = getString(R.string.site_url);
         final String host = Uri.parse(home).getHost();
         web.setWebViewClient(new WebViewClient() {
