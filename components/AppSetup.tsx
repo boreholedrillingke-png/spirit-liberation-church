@@ -14,6 +14,10 @@ export default function AppSetup() {
   const [gone, setGone] = useState(false);
   const ev = useRef<Evt | null>(null);
   const dlg = useRef<HTMLDialogElement>(null);
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(location.origin + base + "/"); setCopied(true); } catch { setCopied(false); }
+  };
 
   useEffect(() => {
     if ("serviceWorker" in navigator) navigator.serviceWorker.register(`${base}/sw.js`, { scope: `${base}/` }).catch(() => {});
@@ -47,7 +51,10 @@ export default function AppSetup() {
         <div className="pop-in">
           <button type="button" className="x" aria-label="Close" onClick={() => dlg.current?.close()}>×</button>
           <h2>Install on iPhone</h2>
-          {notSafari && <p className="note">You are not in Safari. Tap and hold the website address, copy it, and open it in Safari first.</p>}
+          {notSafari && (
+            <p className="note">You are not in Safari. Tap <b>Copy link</b>, open <b>Safari</b>, paste the link in the address bar and go.{" "}
+              <button type="button" className="btn gold" onClick={copy}>{copied ? "Copied" : "Copy link"}</button></p>
+          )}
           <IphoneSteps />
           <p className="center muted-d">Apple has no one-tap button, so it takes these four steps once.</p>
         </div>
