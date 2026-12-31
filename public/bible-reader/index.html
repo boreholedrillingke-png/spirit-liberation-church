@@ -386,6 +386,10 @@
   .current-ref{display:none}
   .page-num{position:absolute;z-index:4;left:47.7%;top:92.6%;transform:translateX(-50%) rotate(-1deg);
     font:500 2.7cqw/1 Georgia,'Times New Roman',serif;color:#2a2118;opacity:.86;letter-spacing:.02em;pointer-events:none}
+  .printed-page .column-rule{bottom:4.2%}
+  .pn{position:absolute;left:50%;bottom:.7%;transform:translateX(-50%);font:500 2.7cqw/1 Georgia,'Times New Roman',serif;color:#2a2118;opacity:.88}
+  .page-num{left:51%;transform:translateX(-50%) rotate(-1deg)}
+  .page-num.off{display:none}
 </style>
 <meta name="application-version" content="final-offline-edition"><meta name="description" content="Offline King James Bible with full-text search, persistent passage highlighting, selectable scripture, responsive presentation and page navigation."></head>
 <body>
@@ -404,6 +408,7 @@
     <h1 class="book-heading" id="book-heading">GENESIS</h1>
     <h2 class="chapter-heading" id="chapter-heading">CHAPTER 1</h2>
     <div class="column-rule" id="column-rule"></div>
+    <div class="pn" id="pn"></div>
     <div class="running-head" id="running-head"></div>
     <div class="page-column left" id="left-column"></div>
     <div class="page-column right" id="right-column"></div>
@@ -840,7 +845,7 @@ function applyPage(pageIndex, markedRef=null, searchTerm='') {
   currentChapter = firstEntry.chapter;
   currentVerse = markedRef;
   currentRefLabel.textContent = `${formatPageRange(page)} · Page ${pageIndex+1} of ${pages.length}`;
-  document.getElementById('page-num').textContent = pageIndex+1;
+  document.getElementById('page-num').textContent = pageIndex+1;document.getElementById('page-num').classList.toggle('off',pageIndex>0);document.getElementById('pn').textContent=pageIndex+1;
   if (pageIndex === 0) {
     photograph.src = originalPhotoSrc;
     printedPage.classList.remove('visible');
