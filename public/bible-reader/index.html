@@ -675,7 +675,7 @@ function measureLineModel(){
   probe.style.cssText=`visibility:hidden;left:0;top:0;bottom:auto;height:auto;overflow:visible;width:${sw*(WARP_W/1085)*COL_FRAC}px;font-size:${fs}px`;
   probe.innerHTML='<p class="page-verse"><span class="verse-number">1</span>aaa</p><p class="page-verse"><span class="verse-number">2</span>aaa<br>aaa<br>aaa<br>aaa<br>aaa</p>';
   st.appendChild(probe);
-  const h1=probe.children[0].getBoundingClientRect().height,h5=probe.children[1].getBoundingClientRect().height;
+  const ssy=window.__sy||1;const h1=probe.children[0].getBoundingClientRect().height/ssy,h5=probe.children[1].getBoundingClientRect().height/ssy;
   probe.remove();
   const line=(h5-h1)/4/fs, extra=Math.max(0,h1/fs-line);
   const changed=Math.abs(line-lineModel.line)>.002||Math.abs(extra-lineModel.extra)>.002||!lineModel.at;
